@@ -17,7 +17,7 @@ export const track = async (input: unknown) => run(z.object({ gameId: uuid, stat
 export const complete = async (input: unknown) => run(z.object({ gameId: uuid, type: z.enum(COMPLETION_TYPES), completedAt: z.string(), playtimeMinutes: z.number().int().min(0).max(6_000_000).nullable(), note: optional(2000) }), input, async (u, d) => {
   const r = await completeGame(u.id, { ...d, completedAt: when(d.completedAt, u.tz) });
   return { playthroughId: r.playthroughId, coins: r.challenge?.coins ?? null, balance: r.challenge?.balance ?? null };
-});
+}, { refresh: false });
 export const removeCompletion = async (input: unknown) => run(uuid, input, (u, id) => deleteCompletion(u.id, id));
 
 export const saveSession = async (input: unknown) => run(z.object({ id: uuid.optional(), gameId: uuid, endedAt: z.string(), minutes: z.number().int().min(1, "Enter how long you played."), platform: optional(80), notes: optional(2000), platformCounted: z.boolean().optional() }), input, async (u, { minutes, ...d }) => {

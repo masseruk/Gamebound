@@ -62,7 +62,7 @@ test("records a session and finishes, earning one coin", async () => {
   clock("2027-03-10T20:00:00Z"); await page.goto("/month");
   await page.getByRole("button", { name: "Record a session" }).click(); await page.getByLabel("How long did you play?, hours").fill("2"); await page.getByRole("button", { name: "Save session" }).click(); await expect(page.getByText("2 h", { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Mark as completed" }).first().click(); await page.locator("dialog[open]").getByRole("button", { name: "Mark as completed" }).click(); await expect(page.getByText("You earned 1 coin and now have 1.")).toBeVisible();
-  await page.goto("/month"); await expect(page.getByText(/Finished on 10 March/)).toBeVisible(); await expect(page.getByRole("button", { name: /Draw/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Not now" }).click(); await expect(page.getByText(/Finished on 10 March/)).toBeVisible(); await expect(page.getByRole("button", { name: /Draw/ })).toHaveCount(0);
 });
 test("opens a new month at midnight in London, not UTC", async () => {
   clock("2027-03-31T22:59:00Z"); await page.goto("/month"); await expect(page.getByText(/Finished on 10 March/)).toBeVisible();

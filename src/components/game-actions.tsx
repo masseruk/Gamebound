@@ -1,6 +1,7 @@
 "use client";
 import { MoreHorizontal, Timer } from "lucide-react";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { abandonGame, closeMonth, rerollShortlist } from "@/app/actions/month";
 import { beginTimer, complete, correctPlaytime, removeSession, saveSession, track } from "@/app/actions/play";
 import { ABANDON_REASONS, COMPLETION_LABEL } from "@/lib/labels";
@@ -37,13 +38,16 @@ export const TimerButton = ({ gameId, ...look }: { gameId: string } & Look) => <
 
 export function CompleteDialog({ gameId, title, minutes, now, monthly, label = "Mark as completed", ...look }: { gameId: string; title: string; minutes: number; now: string; monthly: boolean; label?: string } & Look) {
   const [open, setOpen] = useState(false), [time, setTime] = useState<number | null>(minutes || null), [done, setDone] = useState<{ playthroughId: string; coins: number | null; balance: number | null } | null>(null);
-  const a = useAction(complete, { onDone: setDone });
-  return <><Button {...look} onClick={() => { setDone(null); setTime(minutes || null); a.clear(); setOpen(true); }}>{label}</Button>
-    <Dialog open={open} onClose={() => setOpen(false)} title={done ? "Finished" : `Finish ${title}`}>{done ? <div className="animate-rise">
+  const a = useAction(complete, { onDone: setDone, refresh: false }), router = useRouter();
+  // The page is refreshed only once this is dismissed: a finished month no longer shows this button, which would take the message with it.
+  useEffect(() => (done ? () => router.refresh() : undefined), [done, router]);
+  const close = () => { setOpen(false); setDone(null); };
+  return <><Button {...look} onClick={() => { setTime(minutes || null); a.clear(); setOpen(true); }}>{label}</Button>
+    <Dialog open={open} onClose={close} title={done ? "Finished" : `Finish ${title}`}>{done ? <div className="animate-rise">
       <p className="title">{title}</p><p className="mt-3 text-lg">{done.coins === null ? "Another one for the shelf." : "Your Game of the Month is complete."}</p>
       {done.coins !== null && <p className="mt-1 text-muted">{done.coins ? `You earned ${plural(done.coins, "coin")} and now have ${done.balance}.` : `You already hold the most coins you can: ${done.balance}.`}</p>}
       <p className="mt-6">While it is fresh, would you like to write about it? Both are optional and can wait.</p>
-      <div className="mt-4 flex flex-wrap gap-2"><LinkButton tone="primary" href={`/journal/new?game=${gameId}`}>Write a final entry</LinkButton><LinkButton href={`/games/${gameId}/review?playthrough=${done.playthroughId}`}>Rate and review</LinkButton><Button tone="quiet" onClick={() => setOpen(false)}>Not now</Button></div></div>
+      <div className="mt-4 flex flex-wrap gap-2"><LinkButton tone="primary" href={`/journal/new?game=${gameId}`}>Write a final entry</LinkButton><LinkButton href={`/games/${gameId}/review?playthrough=${done.playthroughId}`}>Rate and review</LinkButton><Button tone="quiet" onClick={close}>Not now</Button></div></div>
       : <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); const d = new FormData(e.currentTarget); a.run({ gameId, type: String(d.get("type")), completedAt: String(d.get("at")), playtimeMinutes: time, note: String(d.get("note") ?? "") }); }}>
         <fieldset><legend className="mb-1 text-sm font-semibold">What did you finish?</legend>{Object.entries(COMPLETION_LABEL).map(([k, l], i) => <label key={k} className="flex min-h-11 items-center gap-3"><input type="radio" name="type" value={k} defaultChecked={i === 0} className="check" />{l}</label>)}</fieldset>
         <Field label="Finished on"><input type="datetime-local" name="at" className="field max-w-64" defaultValue={now} max={now} required /></Field>

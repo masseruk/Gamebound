@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Gamebound companion</title>
+{{if .S.Working}}<meta http-equiv="refresh" content="3">{{end}}
+<style>
+:root{color-scheme:dark;--bg:#14171b;--panel:#1c2026;--line:#39404a;--text:#eceae4;--muted:#a9aeb6;--accent:#7fbfae}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+main{max-width:44rem;margin:0 auto;padding:2.5rem 1.25rem 4rem}h1{font:600 2rem/1.2 Georgia,serif;margin:0 0 .5rem}h2{font:600 1.35rem/1.3 Georgia,serif;margin:2.75rem 0 .75rem}p{margin:.5rem 0}
+.muted{color:var(--muted)}.path{overflow-wrap:anywhere}label{display:block;margin:1rem 0 .25rem;font-weight:600}label.tick{font-weight:400;display:flex;gap:.6rem;align-items:center;min-height:2.75rem;margin:.25rem 0}
+input:not([type=checkbox]){width:100%;max-width:30rem;background:var(--panel);color:inherit;border:1px solid #727b88;border-radius:6px;padding:.6rem .75rem;font:inherit}input[type=checkbox]{width:1.2rem;height:1.2rem;accent-color:var(--accent)}
+button{font:inherit;min-height:2.75rem;padding:.4rem 1.1rem;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:inherit;cursor:pointer}button.main{background:var(--accent);border-color:var(--accent);color:#10201c;font-weight:600}
+button:hover{filter:brightness(1.15)}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}ul{list-style:none;margin:0;padding:0}li{display:flex;gap:1rem;justify-content:space-between;align-items:center;padding:.75rem 0;border-top:1px solid var(--line)}
+.note{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:.8rem 1rem;margin:1.25rem 0}.bad{border-color:#e5867a}.row{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}
+</style></head><body><main>
+<h1>Gamebound companion</h1>
+{{if .Done}}<p class="note" role="status">{{.Done}}</p>{{end}}{{if .Problem}}<p class="note bad" role="alert">That did not work: {{bare .Problem}}.</p>{{end}}
+{{if .Paired}}
+<p>{{if .C.Paused}}Paused. Nothing is being sent.{{else if .S.Error}}Waiting: {{bare .S.Error}}.{{if not .S.NextTry.IsZero}} The next try is at {{clock .S.NextTry}}.{{end}}{{else if not .C.Folders}}Choose a folder below to begin.{{else if gt .S.Waiting 0}}Sending screenshots, {{.S.Waiting}} to go.{{else}}Watching for new screenshots.{{end}}</p>
+<p class="muted">Connected to {{.C.Server}} as {{.C.Device}}.{{if .S.Sent}} {{.S.Sent}} sent since the companion started, the last on {{when .S.LastSent}}.{{end}}</p>
+{{if .S.Missing}}<div class="note bad"><strong>Not available right now</strong>{{range .S.Missing}}<p class="path">{{.}}</p>{{end}}</div>{{end}}
+{{if .S.Refused}}<div class="note bad"><strong>Gamebound did not accept these pictures</strong>{{range .S.Refused}}<p class="path">{{.}}</p>{{end}}</div>{{end}}
+<div class="row"><form method="post" action="/pause"><input type="hidden" name="paused" value="{{if .C.Paused}}no{{else}}yes{{end}}"><button>{{if .C.Paused}}Resume{{else}}Pause{{end}}</button></form><form method="post" action="/check"><button>Check everything again</button></form></div>
+
+<h2>Folders</h2>
+<p class="muted">Only these folders are looked at. Your pictures are read, and never moved, changed or deleted.</p>
+{{if .C.Folders}}<ul>{{range .C.Folders}}<li><span><span class="path">{{.Path}}</span><br><span class="muted">{{if .History}}Everything in it{{else}}New pictures since {{when .AddedAt}}{{end}}</span></span><form method="post" action="/folders/remove"><input type="hidden" name="path" value="{{.Path}}"><button aria-label="Remove {{.Path}}">Remove</button></form></li>{{end}}</ul>{{end}}
+{{if .Ideas}}<p style="margin-top:1.5rem"><strong>Found on this PC</strong></p><ul>{{range .Ideas}}<li><form method="post" action="/folders/add" style="flex:1"><span class="path">{{.}}</span><input type="hidden" name="path" value="{{.}}"><label class="tick"><input type="checkbox" name="history" checked>Send the pictures already in it too</label><button aria-label="Watch {{.}}">Watch this folder</button></form></li>{{end}}</ul>{{end}}
+<form method="post" action="/folders/add"><label for="path">Another folder</label><input id="path" name="path" placeholder="D:\Games\Screenshots" required><label class="tick"><input type="checkbox" name="history" checked>Send the pictures already in it too</label><button>Watch this folder</button></form>
+
+{{if .CanAutostart}}<h2>Starting</h2><form method="post" action="/autostart"><label class="tick"><input type="checkbox" name="on"{{if .Autostart}} checked{{end}}>Start with Windows</label><button>Save</button></form>{{end}}
+<h2>Connection</h2><p class="muted">To use a different server, disconnect and pair again.</p><form method="post" action="/unpair"><button>Disconnect this PC</button></form>
+{{else}}
+<p>In Gamebound, open Settings, then Screenshots, and choose “Pair a PC”. Type the address and the code here.</p>
+<form method="post" action="/pair"><label for="server">Gamebound address</label><input id="server" name="server" value="{{.C.Server}}" placeholder="http://192.168.1.20:3000" required><label for="code">Pairing code</label><input id="code" name="code" autocomplete="off" placeholder="ABCD-EFGH" required><label for="name">Name for this PC</label><input id="name" name="name" value="{{.Host}}" maxlength="80"><div class="row"><button class="main">Pair</button></div></form>
+{{end}}
+<p class="muted" style="margin-top:3rem">Version {{.Version}}</p>
+</main></body></html>

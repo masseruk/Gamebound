@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { hasAnyUser, readSession, SESSION_COOKIE } from "@/modules/auth/service";
+import { ensureMonth } from "@/modules/challenge/service";
 import { getPrefs } from "@/modules/settings/service";
 
 export const currentUser = cache(async () => {
@@ -15,6 +16,8 @@ export const requireUser = cache(async () => {
   const user = await currentUser();
   if (!user) redirect((await hasAnyUser()) ? "/login" : "/setup");
   const prefs = await getPrefs(user.id);
+  // A month that has ended is closed before any part of a page is read, so no part shows it still open.
+  if (user.setupCompletedAt) await ensureMonth(user.id, prefs);
   return { id: user.id, username: user.username, displayName: user.displayName, setupStep: user.setupStep, setupDone: !!user.setupCompletedAt, tz: prefs.timezone, settings: prefs.settings };
 });
 export type SessionUser = Awaited<ReturnType<typeof requireUser>>;
