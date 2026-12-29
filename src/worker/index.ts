@@ -4,7 +4,8 @@ import { closeDb } from "@/db";
 import { untilReady } from "@/db/ready";
 import { env } from "@/lib/env";
 import { log } from "@/lib/log";
-import { recoverJobs } from "@/modules/jobs/service";
+import { enqueue, recoverJobs } from "@/modules/jobs/service";
+import { usersWithUncheckedGames } from "@/modules/metadata/service";
 import { workOnce } from "./handlers";
 import { tick, unfinishedBackups } from "./tick";
 
@@ -27,6 +28,7 @@ async function clock() {
 async function main() {
   await untilReady();
   await recoverJobs();
+  for (const userId of await usersWithUncheckedGames()) await enqueue("enrich_metadata", { userId }, { uniqueKey: `enrich:${userId}` });
   await unfinishedBackups();
   for (const n of await readdir(env.backupDir).catch(() => [])) if (/^gamebound-[\d-]+\.partial$/.test(n)) await rm(path.join(env.backupDir, n), { recursive: true, force: true });
   log.info("Worker started", { lanes: env.workerConcurrency });

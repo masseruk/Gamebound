@@ -43,13 +43,18 @@ const named = z.array(z.object({ name: z.string() })).optional();
 const image = z.object({ image_id: z.string() });
 const gameSchema = z.object({
   id: z.number(), name: z.string(), summary: z.string().optional(), first_release_date: z.number().optional(), genres: named, themes: named, game_modes: named, platforms: named, franchises: named, collections: named,
+  version_parent: z.number().optional(), parent_game: z.number().optional(),
   game_type: z.union([z.number(), z.object({ id: z.number() })]).optional(),
   involved_companies: z.array(z.object({ developer: z.boolean().optional(), publisher: z.boolean().optional(), company: z.object({ name: z.string(), country: z.number().optional() }) })).optional(),
   cover: image.optional(), artworks: z.array(image).optional(), screenshots: z.array(image).optional(),
 });
+const timeSchema = z.object({ game_id: z.number(), hastily: z.number().optional(), normally: z.number().optional(), completely: z.number().optional() });
 export type IgdbGame = z.infer<typeof gameSchema>;
-const FIELDS = "fields name,summary,first_release_date,genres.name,themes.name,game_modes.name,platforms.name,franchises.name,collections.name,game_type,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,involved_companies.company.country,cover.image_id,artworks.image_id,screenshots.image_id;";
+const FIELDS = "fields name,summary,first_release_date,genres.name,themes.name,game_modes.name,platforms.name,franchises.name,collections.name,game_type,version_parent,parent_game,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,involved_companies.company.country,cover.image_id,artworks.image_id,screenshots.image_id;";
 const img = (id: string, size: string) => `https://images.igdb.com/igdb/image/upload/t_${size}/${id}.jpg`;
+const typeOf = (g: IgdbGame) => (typeof g.game_type === "object" ? g.game_type.id : g.game_type);
+/** The game this is another edition, remaster (9) or port (11) of. It takes as long to finish. */
+const sameGame = (g: IgdbGame) => g.version_parent ?? ([9, 11].includes(typeOf(g) ?? 0) ? g.parent_game : undefined);
 /** Same numbering as IGDB's original category list: 0 is a main game. */
 const KIND: Record<number, GameMetadata["kind"]> = { 1: "dlc", 2: "dlc", 5: "other", 13: "dlc", 14: "other" };
 
@@ -58,7 +63,7 @@ export function mapIgdbGame(g: IgdbGame, time?: { hastily?: number; normally?: n
   const devs = g.involved_companies?.filter((c) => c.developer) ?? [];
   const date = g.first_release_date === undefined ? null : new Date(g.first_release_date * 1000);
   const mins = (seconds?: number) => (seconds ? Math.round(seconds / 60) : undefined);
-  const type = typeof g.game_type === "object" ? g.game_type.id : g.game_type;
+  const type = typeOf(g);
   return {
     igdbId: g.id, title: g.name, description: g.summary, kind: type === undefined ? undefined : (KIND[type] ?? "game"),
     genres: g.genres?.map((x) => x.name), themes: g.themes?.map((x) => x.name), modes, platforms: g.platforms?.map((x) => x.name),
@@ -91,10 +96,13 @@ export const igdb = {
     if (!ids.length) return new Map();
     const list = ids.join(",");
     const games = z.array(gameSchema).parse(await query(c, "games", `${FIELDS} where id = (${list}); limit 500;`));
-    const times = z.array(z.object({ game_id: z.number(), hastily: z.number().optional(), normally: z.number().optional(), completely: z.number().optional() }))
-      .parse(await query(c, "game_time_to_beats", `fields game_id,hastily,normally,completely; where game_id = (${list}); limit 500;`).catch((e) => { if (e instanceof CredentialError) throw e; return []; }));
-    const time = new Map(times.map((t) => [t.game_id, t]));
-    return new Map(games.map((g) => [g.id, mapIgdbGame(g, time.get(g.id))]));
+    // A failure here is passed on, so that the job tries again. Otherwise these games would have no length until their next check, months later.
+    const wanted = [...new Set(games.flatMap((g) => [g.id, sameGame(g) ?? g.id]))], time = new Map<number, z.infer<typeof timeSchema>>();
+    for (let i = 0; i < wanted.length; i += 500) {
+      const rows = z.array(timeSchema).parse(await query(c, "game_time_to_beats", `fields game_id,hastily,normally,completely; where game_id = (${wanted.slice(i, i + 500).join(",")}); limit 500;`));
+      for (const t of rows) if (t.hastily || t.normally || t.completely) time.set(t.game_id, t);
+    }
+    return new Map(games.map((g) => [g.id, mapIgdbGame(g, time.get(g.id) ?? time.get(sameGame(g) ?? -1))]));
   },
   async search(c: IgdbCredentials, title: string, limit = 10): Promise<IgdbGame[]> {
     return z.array(gameSchema).parse(await query(c, "games", `search ${literal(title)}; ${FIELDS} limit ${limit};`));
@@ -112,5 +120,7 @@ export function confidentMatch(results: IgdbGame[], title: string, platform: str
     const on = same.filter((g) => g.platforms?.some((x) => (p === "pc" ? /^pc|windows|dos/i.test(x.name) : x.name.toLowerCase().includes(p))));
     if (on.length) same = on;
   }
+  // A port, bundle or mod often shares the name of the game itself.
+  if (same.length > 1) { const main = same.filter((g) => (typeOf(g) ?? 0) === 0 && !g.version_parent); if (main.length) same = main; }
   return same.length === 1 ? same[0] : null;
 }

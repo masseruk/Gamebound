@@ -44,8 +44,8 @@ function where(userId: string, f: LibraryFilters, settings: Settings, minutes: S
   if (f.decade) c.push(sql`${games.releaseYear} between ${Math.floor(f.decade)} and ${Math.floor(f.decade) + 9}`);
   if (f.yearFrom) c.push(sql`${games.releaseYear} >= ${Math.floor(f.yearFrom)}`);
   if (f.yearTo) c.push(sql`${games.releaseYear} <= ${Math.floor(f.yearTo)}`);
-  if (f.lengthMin) c.push(sql`${games.ttbMain} >= ${Math.round(f.lengthMin * 60)}`);
-  if (f.lengthMax) c.push(sql`${games.ttbMain} <= ${Math.round(f.lengthMax * 60)}`);
+  if (f.lengthMin) c.push(sql`${games.typicalLength} >= ${Math.round(f.lengthMin * 60)}`);
+  if (f.lengthMax) c.push(sql`${games.typicalLength} <= ${Math.round(f.lengthMax * 60)}`);
   if (f.hoursMin) c.push(sql`${minutes} >= ${Math.round(f.hoursMin * 60)}`);
   if (f.hoursMax) c.push(sql`${minutes} <= ${Math.round(f.hoursMax * 60)}`);
   if (f.ratingMin) c.push(sql`${latestRating} >= ${f.ratingMin}`);
@@ -67,7 +67,7 @@ export async function browse(userId: string, f: LibraryFilters, settings: Settin
   const condition = where(userId, f, settings, minutes);
   const order: Record<LibraryFilters["sort"], SQL> = {
     title: sql`${games.sortTitle}`, added: sql`${games.createdAt} desc`, released: sql`${games.releaseDate} desc nulls last, ${games.releaseYear} desc nulls last`,
-    playtime: sql`${minutes} desc`, length: sql`${games.ttbMain} asc nulls last`, rating: sql`${latestRating} desc nulls last`, lastPlayed: sql`${lastPlayed} desc nulls last`,
+    playtime: sql`${minutes} desc`, length: sql`${games.typicalLength} asc nulls last`, rating: sql`${latestRating} desc nulls last`, lastPlayed: sql`${lastPlayed} desc nulls last`,
   };
   const join = needsTime ? sql`left join (${playtimeQuery(userId)}) pt on pt.game_id = ${games.id}` : sql``;
   const total = ((await db.execute(sql`select count(*)::int as n from ${games} ${join} where ${condition}`)).rows[0] as { n: number }).n;
@@ -97,7 +97,7 @@ export async function cardsFor(userId: string, gameIds: string[]): Promise<GameC
     const live = mine.filter((o) => o.status === "owned");
     const shown = live.length ? live : mine;
     return [{
-      id, title: r.g.title, releaseYear: r.g.releaseYear, status: r.g.status, coverUrl: r.g.coverUrl, accent: r.g.accent, genres: r.g.genres, ttbMain: r.g.ttbMain,
+      id, title: r.g.title, releaseYear: r.g.releaseYear, status: r.g.status, coverUrl: r.g.coverUrl, accent: r.g.accent, genres: r.g.genres, ttbMain: r.g.typicalLength,
       platforms: [...new Set(shown.map((o) => o.platform))], stores: [...new Set(shown.map((o) => o.storefront))],
       rating: r.rating === null ? null : Number(r.rating), minutes: time.get(id)?.minutes ?? 0, owned: live.length > 0,
     }];

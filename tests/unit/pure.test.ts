@@ -157,6 +157,8 @@ describe("metadata mapping", () => {
     expect(confidentMatch(list, "DOOM", "PC", 2016)?.id).toBe(2);
     expect(confidentMatch(list, "DOOM", "PC", null)).toBeNull();
     expect(confidentMatch(list, "Quake", null, null)).toBeNull();
+    // A port and a special edition under the same name do not make the game itself uncertain.
+    expect(confidentMatch([{ ...g(4, "Okami", 2006), game_type: 0 }, { ...g(5, "Okami", 2006), game_type: 11 }, { ...g(6, "Okami", 2006), game_type: 0, version_parent: 4 }], "Okami", null, null)?.id).toBe(4);
   });
 });
 

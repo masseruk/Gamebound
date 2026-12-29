@@ -54,8 +54,8 @@ export function filterConditions(f: SelectionFilters, ctx: FilterContext): { key
   if (f.birthYear) add("birthYear", "Released the year you were born", ctx.birthYear ? eq(games.releaseYear, ctx.birthYear) : sql`false`);
   if (f.lengthMin != null || f.lengthMax != null) {
     const inRange = and(
-      f.lengthMin != null ? sql`${games.ttbMain} >= ${f.lengthMin}` : undefined, f.lengthMax != null ? sql`${games.ttbMain} <= ${f.lengthMax}` : undefined)!;
-    add("length", "Length", f.includeUnknownLength ? or(isNull(games.ttbMain), inRange) : and(sql`${games.ttbMain} is not null`, inRange));
+      f.lengthMin != null ? sql`${games.typicalLength} >= ${f.lengthMin}` : undefined, f.lengthMax != null ? sql`${games.typicalLength} <= ${f.lengthMax}` : undefined)!;
+    add("length", "Length", f.includeUnknownLength ? or(isNull(games.typicalLength), inRange) : and(sql`${games.typicalLength} is not null`, inRange));
   }
   if (f.mode === "single_only") add("mode", "Game mode", sql`(${games.singlePlayer} is true and ${games.multiplayer} is not true)`);
   if (f.mode === "with_multiplayer") add("mode", "Game mode", sql`${games.multiplayer} is true`);

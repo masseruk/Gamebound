@@ -65,7 +65,7 @@ export const RommAbout = () => <p className="text-muted">Gamebound reads the lis
 
 export function IgdbForm({ account }: { account: Account }) {
   return <ProviderForm provider="igdb" account={account} removal="Details already fetched are kept. New games will have only what their store provides." values={(d) => ({ config: {}, secrets: { clientId: text(d, "clientId"), clientSecret: text(d, "clientSecret") } })}>
-    <Field label="Client ID" hint={secretHint(account) ?? <>Register an application at <Ext href="https://dev.twitch.tv/console/apps">dev.twitch.tv/console/apps</Ext>. Use http://localhost as the redirect address and Confidential as the client type. Twitch requires two-factor authentication.</>}><input name="clientId" className="field" autoComplete="off" required={!account?.hasSecrets} /></Field>
+    <Field label="Client ID" hint={secretHint(account) ?? <>Register an application at <Ext href="https://dev.twitch.tv/console/apps">dev.twitch.tv/console/apps</Ext>. Use https://localhost as the redirect address and Confidential as the client type. Twitch requires two-factor authentication.</>}><input name="clientId" className="field" autoComplete="off" required={!account?.hasSecrets} /></Field>
     <Field label="Client secret" hint={secretHint(account)}><input name="clientSecret" type="password" className="field" autoComplete="off" required={!account?.hasSecrets} /></Field>
   </ProviderForm>;
 }

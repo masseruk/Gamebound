@@ -77,6 +77,9 @@ async function assertOwn(userId: string, gameId: string, q: Q) {
 export const lockedFields = async (gameId: string) => (await db.select({ f: gameOverrides.field }).from(gameOverrides).where(eq(gameOverrides.gameId, gameId))).map((r) => r.f);
 export const metadataSources = (gameId: string) => db.select().from(gameMetadata).where(eq(gameMetadata.gameId, gameId));
 
+/** Users who have games that were never looked up, or that an update wants looked up again. */
+export const usersWithUncheckedGames = async () => (await db.selectDistinct({ id: games.userId }).from(games).where(and(isNull(games.deletedAt), isNull(games.metadataCheckedAt)))).map((r) => r.id);
+
 /** Games never checked, then those checked longest ago. */
 export const gamesNeedingMetadata = (userId: string, limit: number) => db.select().from(games)
   .where(and(eq(games.userId, userId), isNull(games.deletedAt), or(isNull(games.metadataCheckedAt), lt(games.metadataCheckedAt, new Date(Date.now() - 60 * 86_400_000)))))

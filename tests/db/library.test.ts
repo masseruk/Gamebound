@@ -143,6 +143,24 @@ describe("IGDB", () => {
     await unlockFields(u, g.id, ["genres"]);
     expect((await list(u))[0].genres).toEqual(["Roguelike"]);
   });
+  it("uses the usual length where that is all IGDB has, and an edition's original where the edition has none", async () => {
+    const u = await newUser();
+    net.routes = [[/oauth2/, () => ({ access_token: "t", expires_in: 5000 })], [/external_games/, () => [{ uid: "1", game: 7 }, { uid: "2", game: 21 }, { uid: "3", game: 30 }]],
+      [/v4\/games$/, () => [hades, { ...hades, id: 21, name: "Bastion Gold", version_parent: 20 }, { ...hades, id: 30, name: "Pyre" }]],
+      [/game_time_to_beats/, () => [{ game_id: 7, normally: 72_000 }, { game_id: 20, hastily: 21_600 }]], [/appdetails/, () => ({})]];
+    await connect(u, "igdb", {}, { clientId: "len", clientSecret: "b" });
+    await add(u, [item("Hades", { externalId: "1" }), item("Bastion Gold", { externalId: "2" }), item("Pyre", { externalId: "3" })]);
+    while (await enrichBatch(u)) { /* until done */ }
+    expect(Object.fromEntries((await list(u)).map((g) => [g.title, g.typicalLength]))).toEqual({ Hades: 1200, "Bastion Gold": 360, Pyre: null });
+  });
+  it("tries again later when the lengths cannot be read, rather than recording none", async () => {
+    const u = await newUser();
+    net.routes = [[/oauth2/, () => ({ access_token: "t", expires_in: 5000 })], [/external_games/, () => [{ uid: "1", game: 7 }]], [/v4\/games$/, () => [hades]], [/game_time_to_beats/, () => { throw new Error("offline"); }], [/appdetails/, () => ({})]];
+    await connect(u, "igdb", {}, { clientId: "len2", clientSecret: "b" });
+    await add(u, [item("Hades", { externalId: "1" })]);
+    await expect(enrichBatch(u)).rejects.toThrow();
+    expect((await list(u))[0].metadataCheckedAt).toBeNull();
+  });
   it("leaves a game alone when the title could be several games", async () => {
     const u = await newUser();
     net.routes = [[/oauth2/, () => ({ access_token: "t", expires_in: 5000 })], [/external_games/, () => []], [/v4\/games$/, () => [hades, { ...hades, id: 8 }]], [/game_time_to_beats/, () => []], [/appdetails/, () => ({})]];

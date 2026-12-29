@@ -75,14 +75,14 @@ CSV with commas, semicolons or tabs, or a JSON list of objects. Only a title is 
 Optional, and the best source of genres, themes, countries, franchises and lengths, which the monthly filters use.
 
 1. Turn on two-factor authentication for a Twitch account.
-2. Register an application at <https://dev.twitch.tv/console>, with any name, `http://localhost` as the redirect, and type Confidential.
+2. Register an application at <https://dev.twitch.tv/console>, with any name, `https://localhost` as the only redirect, and type Confidential.
 3. Enter the client ID and a new secret in Settings, Libraries.
 
 Games are matched by their Steam, GOG or Epic ID first. Otherwise the title has to match exactly one main game, with the year and platform agreeing. If there is doubt, nothing is matched, and you can choose from a search on the game's page. IGDB allows four requests a second, and Gamebound keeps below that. It is free for non-commercial use. [Documentation](https://api-docs.igdb.com).
 
 ## HowLongToBeat
 
-It has no interface, and tools that use it copy its pages. Gamebound does not. Lengths come from IGDB, and you can correct any of them.
+It has no interface, and tools that use it copy its pages. Gamebound does not. Lengths come from IGDB: the main story, or the usual time with some extras where only that is known. Editions, remasters and ports use the length of the original if they have none. IGDB has no length at all for many smaller and older games. You can enter those yourself under Edit details.
 
 ## Notifications
 

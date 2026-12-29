@@ -129,7 +129,7 @@ async function drawShortlist(tx: Tx, userId: string, challenge: Challenge, prefs
   await tx.insert(monthlyCandidates).values(picked.map((gameId, position) => {
     const g = rows.find((r) => r.id === gameId)!;
     const snapshot: ShortCandidate = {
-      title: g.title, releaseYear: g.releaseYear, genres: g.genres.slice(0, 4), ttbMain: g.ttbMain, description: g.description?.slice(0, 400) ?? null,
+      title: g.title, releaseYear: g.releaseYear, genres: g.genres.slice(0, 4), ttbMain: g.typicalLength, description: g.description?.slice(0, 400) ?? null,
       platforms: [...new Set(owned.filter((o) => o.gameId === gameId).map((o) => o.platform))],
     };
     return { shortlistId: shortlist.id, gameId, position, snapshot };

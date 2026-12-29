@@ -84,6 +84,8 @@ export const games = pgTable("games", {
   ttbMain: integer("ttb_main"),
   ttbExtra: integer("ttb_extra"),
   ttbComplete: integer("ttb_complete"),
+  /** What "length" means everywhere: the main story, or the usual time with some extras where only that is known. */
+  typicalLength: integer("typical_length").generatedAlwaysAs((): SQL => sql`coalesce(${games.ttbMain}, ${games.ttbExtra})`),
   coverUrl: text("cover_url"),
   bannerUrl: text("banner_url"),
   accent: text("accent"),
