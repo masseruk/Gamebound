@@ -11,7 +11,7 @@ export default defineConfig({
   projects: [
     { name: "journey", testMatch: "journey.spec.ts", use: { ...devices["Desktop Chrome"], baseURL: journey } },
     { name: "sign-in", testMatch: "auth.setup.ts", use: { baseURL: demo } },
-    { name: "desktop", testMatch: /pages|journal/, dependencies: ["sign-in"], use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: demo, storageState: "test-results/.auth.json" } },
+    { name: "desktop", testMatch: /pages|journal|api/, dependencies: ["sign-in"], use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, baseURL: demo, storageState: "test-results/.auth.json" } },
     { name: "phone", testMatch: /pages/, dependencies: ["sign-in"], use: { ...devices["Pixel 7"], baseURL: demo, storageState: "test-results/.auth.json" } },
   ],
   webServer: [server(3101), server(3102, "demo")],

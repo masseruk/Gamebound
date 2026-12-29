@@ -20,6 +20,7 @@ These could not be tested without your accounts or devices. Details are in [INTE
 - [x] Unit and database tests, including simultaneous requests, daylight saving and leap years
 - [x] Browser tests on a production build: a new user's first months, the journal, and every page on desktop, phone and a 320-pixel screen with accessibility rules
 - [x] The companion's tests, on Linux and on Windows
+- [x] The HTTP routes: strangers, other websites, and what a paired PC may do
 - [x] The containers: installed, backed up, emptied, restored
 - [x] 10,000 games
 

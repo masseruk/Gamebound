@@ -1,6 +1,6 @@
 # Deployment
 
-Gamebound runs as three containers: `app` (the website), `worker` (synchronisation, screenshots, notifications, backups) and `db` (PostgreSQL 17). They need about 500 MB of memory together and any 64-bit x86 machine from the last ten years. An Intel NUC is ample.
+Gamebound runs as three containers: `app` (the website), `worker` (synchronisation, screenshots, notifications, backups) and `db` (PostgreSQL 17). Together they use about 200 MB of memory when idle, and more while importing. Any 64-bit x86 machine from the last ten years will do. An Intel NUC is ample.
 
 - [Docker Compose](#docker-compose)
 - [ZimaOS](#zimaos)
