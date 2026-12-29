@@ -22,29 +22,25 @@ docker compose up -d --build
 
 Open that address at once and create your account. Until you do, anyone who can reach the page can create it. Afterwards nobody can create another.
 
-`--build` makes the image on your own machine, which takes a few minutes and about 2 GB of space while it works. Once a release has been published you can leave `--build` out and Docker downloads the finished image instead.
+`--build` makes the image on your own machine, which takes a few minutes and about 2 GB of space while it works. Leave `--build` out to download the published image instead.
 
 ## ZimaOS
 
-ZimaOS installs apps from a Compose file. It cannot build an image by itself in that dialog, so the image has to exist first. Choose one:
+ZimaOS installs apps from a Compose file and downloads the published image, `ghcr.io/masseruk/gamebound:latest`.
 
-**A. A published image.** Push a tag such as `v1.0.0` to your GitHub repository. The Release workflow then publishes `ghcr.io/masseruk/gamebound:latest`. The first time, open the package's settings on GitHub and make it public, or run `docker login ghcr.io` on the NUC.
+1. In Files, create a folder `AppData/gamebound` on the storage you want to use, and note its full path. It is normally under `/media/<storage name>/`.
+2. Open [docker/zimaos-compose.yml](docker/zimaos-compose.yml) in a text editor. Replace `/media/Storage` with your storage path, all three `CHANGE_ME` with one long password of letters and digits, and `BASE_URL` with the address you will use, such as `http://192.168.1.20:3000`. If port 3000 is taken, change the number before the colon in `"3000:3000"`, and in `port_map` and `BASE_URL`.
+3. On the dashboard choose **+**, **Install a customized app**, **Import**, **Docker Compose**. Paste the file, **Submit**, then **Install**.
+4. Open Gamebound from its new icon and create your account.
 
-**B. Build it on the NUC.** Turn on SSH in ZimaOS's settings, sign in, and in a folder on your storage run:
+If you would rather build the image yourself, turn on SSH in ZimaOS's settings and run this before step 3:
 
 ```sh
 git clone https://github.com/masseruk/Gamebound.git && cd Gamebound
 docker build -t ghcr.io/masseruk/gamebound:latest .
 ```
 
-If `git` is missing, download the repository as a ZIP on another computer and copy it over the network share.
-
-Then, in either case:
-
-1. In Files, create a folder `AppData/gamebound` on the storage you want to use, and note its full path. It is normally under `/media/<storage name>/`.
-2. Open [docker/zimaos-compose.yml](docker/zimaos-compose.yml) in a text editor. Replace `/media/Storage` with your storage path, all three `CHANGE_ME` with one long password, and `BASE_URL` with the address you will use, such as `http://192.168.1.20:3000`. If port 3000 is taken, change the number before the colon in `"3000:3000"`, and in `port_map` and `BASE_URL`.
-3. On the dashboard choose **+**, **Install a customized app**, **Import**, **Docker Compose**. Paste the file, **Submit**, then **Install**.
-4. Open Gamebound from its new icon and create your account.
+To publish a new version later, create a release with a tag such as `v1.0.1` on GitHub. The Release workflow builds the image and the companion.
 
 RomM on the same NUC: use `http://host.docker.internal:<RomM's port>` as its address in Gamebound, because `localhost` inside a container means the container itself.
 

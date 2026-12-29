@@ -11,7 +11,6 @@ These could not be tested without your accounts or devices. Details are in [INTE
 - [ ] An Epic or GOG list from Heroic or Legendary
 - [ ] The companion on a Windows desktop: tray icon, pairing, a new Steam screenshot, start with Windows
 - [ ] ntfy, email, and Web Push on a phone over HTTPS
-- [ ] Publish a first release by pushing a tag such as `v1.0.0`
 - [ ] Copy `config/secret.key` to a safe place, and send backups to a second disk
 
 ## Done
@@ -23,6 +22,7 @@ These could not be tested without your accounts or devices. Details are in [INTE
 - [x] The HTTP routes: strangers, other websites, and what a paired PC may do
 - [x] The containers: installed, backed up, emptied, restored
 - [x] 10,000 games
+- [x] Version 1.0.0 published: server image and Windows companion
 
 ## Known limits
 

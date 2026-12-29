@@ -4,7 +4,7 @@ A small tray program that sends new screenshots from your PC to Gamebound. It lo
 
 ## Install
 
-1. Get `GameboundCompanion.exe` from the repository's Releases page. If there is no release yet, build it yourself (below).
+1. Get `GameboundCompanion.exe` from the repository's Releases page. You can also build it yourself (below).
 2. Put it somewhere it can stay, such as `C:\Users\you\Apps\Gamebound`. There is no installer.
 3. Start it. Windows may say it does not know the publisher, because the program is not signed. Compare its checksum with the one on the Releases page if you like (`Get-FileHash GameboundCompanion.exe` in PowerShell), then choose **More info**, **Run anyway**.
 4. Your browser opens its settings page. The books icon in the tray opens it again whenever you want. It may be behind the small arrow by the clock.
