@@ -72,8 +72,10 @@ function once(url: URL, o: FetchOptions): Promise<FetchResult> {
       let size = 0;
       response.on("data", (chunk: Buffer) => {
         size += chunk.length;
-        if (size > (o.maxBytes ?? 20 * 1024 * 1024)) request.destroy(new HttpError("The response was too large.", 413));
-        else chunks.push(chunk);
+        if (size <= (o.maxBytes ?? 20 * 1024 * 1024)) return void chunks.push(chunk);
+        // Rejecting first matters: a short answer can already be complete, and destroying it then would raise an error nobody catches.
+        reject(new HttpError("The response was too large.", 413));
+        response.destroy();
       });
       response.on("end", () => resolve({ status: response.statusCode ?? 0, headers: response.headers, body: Buffer.concat(chunks), url: url.href }));
       response.on("error", reject);

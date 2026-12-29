@@ -28,8 +28,12 @@ export async function resolveMetadata(gameId: string, q: Q = db) {
     q.select().from(gameMetadata).where(eq(gameMetadata.gameId, gameId)),
     q.select().from(gameOverrides).where(eq(gameOverrides.gameId, gameId)),
   ]);
-  const by = new Map(sources.map((s) => [s.provider, s.data as GameMetadata]));
-  const locked = new Map(overrides.map((o) => [o.field, o.value]));
+  const values = effectiveMetadata(new Map(sources.map((s) => [s.provider, s.data as GameMetadata])), new Map(overrides.map((o) => [o.field, o.value])));
+  const [before] = await q.select({ coverUrl: games.coverUrl, bannerUrl: games.bannerUrl }).from(games).where(eq(games.id, gameId));
+  if (before && (before.coverUrl !== values.coverUrl || before.bannerUrl !== values.bannerUrl)) values.accent = null;
+  await q.update(games).set(values).where(eq(games.id, gameId));
+}
+export function effectiveMetadata(by: Map<string, GameMetadata>, locked = new Map<string, unknown>()): Partial<Game> {
   const pick = <K extends keyof GameMetadata>(field: K): GameMetadata[K] | undefined => {
     if (locked.has(field)) return (locked.get(field) ?? undefined) as GameMetadata[K];
     const order = field === "coverUrl" || field === "bannerUrl" ? ART_PRIORITY : field === "kind" ? KIND_PRIORITY : PRIORITY;
@@ -45,9 +49,7 @@ export async function resolveMetadata(gameId: string, q: Q = db) {
   values.releaseYear = values.releaseDate ? Number(String(values.releaseDate).slice(0, 4)) : (pick("releaseYear") ?? null);
   if (!locked.has("coverUrl")) values.coverUrl = joinArt(ART_PRIORITY.map((p) => by.get(p)?.coverUrl));
   if (!locked.has("bannerUrl")) values.bannerUrl = joinArt(ART_PRIORITY.map((p) => by.get(p)?.bannerUrl));
-  const [before] = await q.select({ coverUrl: games.coverUrl, bannerUrl: games.bannerUrl }).from(games).where(eq(games.id, gameId));
-  if (before && (before.coverUrl !== values.coverUrl || before.bannerUrl !== values.bannerUrl)) values.accent = null;
-  await q.update(games).set(values as Partial<Game>).where(eq(games.id, gameId));
+  return values as Partial<Game>;
 }
 const joinArt = (list: (string | undefined)[]) => [...new Set(list.flatMap((x) => x?.split("\n") ?? []).filter(Boolean))].join("\n") || null;
 

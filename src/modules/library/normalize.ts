@@ -2,8 +2,9 @@ const ROMAN: Record<string, string> = { ii: "2", iii: "3", iv: "4", v: "5", vi: 
 
 /** For comparing titles: "The Witcher® III – Wild Hunt" and "witcher 3: wild hunt" come out the same. */
 export function normalizeTitle(title: string): string {
-  return title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
-    .replace(/[™®©]/g, "").replace(/\((?:tm|r|c)\)/g, "").replace(/&/g, " and ").replace(/['’`]/g, "")
+  // The signs go first: NFKD would turn ™ into the letters "TM".
+  return title.replace(/[™®©℠]/g, "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/\((?:tm|r|c)\)/g, "").replace(/&/g, " and ").replace(/['’`]/g, "")
     .replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").map((w, i) => (i > 0 && ROMAN[w]) || w).join(" ").replace(/^(the|a|an) /, "");
 }
 export const sortTitle = (title: string) => title.trim().replace(/^(the|a|an)\s+/i, "").toLowerCase();

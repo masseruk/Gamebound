@@ -2,7 +2,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, type Q, type Tx } from "@/db";
 import { completions, duplicateSuggestions, gameOwnership, games, gamingSessions, playtimeSnapshots, type Storefront } from "@/db/schema";
 import { now } from "@/lib/clock";
-import { resolveMetadata, saveMetadata } from "@/modules/metadata/service";
+import { effectiveMetadata, resolveMetadata, saveMetadata } from "@/modules/metadata/service";
 import type { GameMetadata } from "@/modules/metadata/types";
 import { guessKind, normalizeTitle, sortTitle } from "./normalize";
 
@@ -106,9 +106,10 @@ export async function importItems(userId: string, storefront: Storefront, items:
           continue;
         }
         let gameId = findGame(item, metadata.kind!);
+        const isNew = !gameId;
         if (!gameId) {
           const normalized = normalizeTitle(title);
-          const [game] = await tx.insert(games).values({ userId, title, sortTitle: sortTitle(title), normalizedTitle: normalized, kind: metadata.kind, igdbId: metadata.igdbId ?? null }).returning({ id: games.id });
+          const [game] = await tx.insert(games).values({ ...effectiveMetadata(new Map([[storefront, metadata]])), userId, title, sortTitle: sortTitle(title), normalizedTitle: normalized, kind: metadata.kind, igdbId: metadata.igdbId ?? null }).returning({ id: games.id });
           gameId = game.id;
           const row = { id: gameId, normalized, igdbId: metadata.igdbId ?? null, kind: metadata.kind!, year: metadata.releaseYear ?? null };
           byTitle.set(normalized, [...(byTitle.get(normalized) ?? []), row]);
@@ -119,7 +120,7 @@ export async function importItems(userId: string, storefront: Storefront, items:
         copies.set(gameId, [...(copies.get(gameId) ?? []), { storefront, platform: item.platform }]);
         await recordPlaytime(tx, own, item.playtimeMinutes, true);
         await saveMetadata(gameId, storefront, metadata, tx);
-        await resolveMetadata(gameId, tx);
+        if (!isNew) await resolveMetadata(gameId, tx);
         touched.push(gameId);
         result.added++;
       }
@@ -135,6 +136,8 @@ export async function importItems(userId: string, storefront: Storefront, items:
     result.removed = gone.length;
   }
   for (let i = 0; i < touched.length; i += 500) await refreshPlayHistory(touched.slice(i, i + 500));
+  // The database plans its searches from statistics it refreshes only now and then. After a large import they are badly out of date.
+  if (result.added >= 200) await db.execute(sql`analyze ${games}, ${gameOwnership}, ${playtimeSnapshots}`);
   return result;
 }
 

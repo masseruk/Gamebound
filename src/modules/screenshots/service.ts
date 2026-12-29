@@ -3,7 +3,7 @@ import path from "node:path";
 import { and, count, desc, eq, gte, inArray, isNull, lt, lte, max, min, or, sql, type SQL } from "drizzle-orm";
 import { DateTime } from "luxon";
 import { db } from "@/db";
-import { gameOwnership, games, journalEntries, journalScreenshots, playthroughs, screenshots, type Screenshot } from "@/db/schema";
+import { gameOwnership, games, gamingSessions, journalEntries, journalScreenshots, playthroughs, screenshots, type Screenshot } from "@/db/schema";
 import { now } from "@/lib/clock";
 import { sha256 } from "@/lib/crypto";
 import { UserError } from "@/lib/errors";
@@ -21,7 +21,7 @@ export function dateFromName(name: string, tz: string): Date | null {
   const m = /(20\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])(?:[-_ T.]*([01]\d|2[0-3])[-_.:h]?([0-5]\d)(?:[-_.:m]?([0-5]\d))?)?/.exec(name);
   if (!m) return null;
   const d = DateTime.fromObject({ year: +m[1], month: +m[2], day: +m[3], hour: +(m[4] ?? 12), minute: +(m[5] ?? 0), second: +(m[6] ?? 0) }, { zone: tz });
-  return d.isValid && d.toMillis() <= Date.now() + 86_400_000 ? d.toJSDate() : null;
+  return d.isValid && d.toMillis() <= now().getTime() + 86_400_000 ? d.toJSDate() : null;
 }
 export function dateFromExif(exif: Buffer | undefined, tz: string): Date | null {
   const m = exif && /((?:19|20)\d{2}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/.exec(exif.toString("latin1"));
@@ -47,6 +47,8 @@ export async function suggestGame(userId: string, input: { appId?: string | null
     const hits = await db.select({ id: games.id }).from(games).where(and(eq(games.userId, userId), isNull(games.deletedAt), eq(games.normalizedTitle, value))).limit(2);
     if (hits.length === 1) return { gameId: hits[0].id, reason };
   }
+  const during = await db.selectDistinct({ gameId: gamingSessions.gameId }).from(gamingSessions).where(and(eq(gamingSessions.userId, userId), lte(gamingSessions.startedAt, input.capturedAt), or(isNull(gamingSessions.endedAt), gte(gamingSessions.endedAt, input.capturedAt)))).limit(2);
+  if (during.length === 1) return { gameId: during[0].gameId, reason: "Taken during a session you recorded" };
   const playing = await db.select({ gameId: playthroughs.gameId }).from(playthroughs).where(and(
     eq(playthroughs.userId, userId), lte(playthroughs.startedAt, input.capturedAt), or(isNull(playthroughs.endedAt), gte(playthroughs.endedAt, input.capturedAt)))).limit(2);
   return playing.length === 1 ? { gameId: playing[0].gameId, reason: "The only game you were playing then" } : null;

@@ -62,7 +62,9 @@ export async function scanFolder(folderId: string, onStep?: () => Promise<unknow
         const file = await stat(full).catch(() => null);
         if (!file || known.get(full)?.mtimeMs === Math.floor(file.mtimeMs) && known.get(full)?.error !== "retry") continue;
         // Very recent files may still be being copied. Come back for them.
-        if (Date.now() - file.mtimeMs < 5_000) { settled = false; continue; }
+        // (A date in the future is a wrong clock somewhere, not a file being written.)
+        const age = Date.now() - file.mtimeMs;
+        if (age >= 0 && age < 5_000) { settled = false; continue; }
         if (file.size > env.maxUploadBytes) { await remember(full, Math.floor(file.mtimeMs), false, "The file is too large."); failed++; continue; }
         try {
           const r = await ingest(folder.userId, { data: await readFile(full), filename: entry.name, source: "folder", tz: timezone, modifiedAt: file.mtime, sourcePath: full });

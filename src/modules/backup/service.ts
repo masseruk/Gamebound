@@ -60,7 +60,10 @@ export async function listBackups() {
 export const recentRuns = () => db.select().from(backupRuns).orderBy(desc(backupRuns.startedAt)).limit(20);
 
 export async function createBackup(options: { trigger: "manual" | "scheduled"; includeMedia: boolean; keep: number; onStep?: () => Promise<unknown> }) {
-  const name = `gamebound-${new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15)}`;
+  const taken = new Set(await readdir(env.backupDir).catch(() => [] as string[])), stamp = new Date();
+  const label = () => `gamebound-${stamp.toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15)}`;
+  while (taken.has(label()) || taken.has(`${label()}.partial`)) stamp.setSeconds(stamp.getSeconds() + 1);
+  const name = label();
   const final = path.join(env.backupDir, name), work = `${final}.partial`;
   const [run] = await db.insert(backupRuns).values({ name, trigger: options.trigger, status: "running" }).returning();
   try {
