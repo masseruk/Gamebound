@@ -222,3 +222,5 @@ export async function searchGames(userId: string, query: string, limit = 12) {
     .where(and(eq(games.userId, userId), isNull(games.deletedAt), text ? sql`${games.normalizedTitle} like ${`%${text}%`}` : or(inArray(games.status, ["playing", "replaying"]))))
     .orderBy(sql`(${games.normalizedTitle} like ${`${text}%`}) desc`, sql`(${games.status} in ('playing','replaying','paused')) desc`, asc(games.sortTitle)).limit(limit);
 }
+
+export const reviewQueue = async (userId: string, limit = 60, offset = 0) => cardsFor(userId, (await db.select({ id: games.id }).from(games).where(reviewQueueWhere(userId)).orderBy(asc(games.sortTitle), asc(games.id)).limit(limit).offset(offset)).map((r) => r.id));

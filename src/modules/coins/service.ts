@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db, type Tx } from "@/db";
 import { coinAccounts, coinTransactions, games } from "@/db/schema";
 import { UserError } from "@/lib/errors";
@@ -38,3 +38,5 @@ export const getLedger = (userId: string) =>
     id: coinTransactions.id, type: coinTransactions.type, amount: coinTransactions.amount, balanceBefore: coinTransactions.balanceBefore, balanceAfter: coinTransactions.balanceAfter,
     reason: coinTransactions.reason, createdAt: coinTransactions.createdAt, gameId: coinTransactions.gameId, gameTitle: games.title,
   }).from(coinTransactions).leftJoin(games, eq(games.id, coinTransactions.gameId)).where(eq(coinTransactions.userId, userId)).orderBy(desc(coinTransactions.createdAt)).limit(200);
+
+export const coinsEarned = async (attemptId: string) => (await db.select({ n: coinTransactions.amount }).from(coinTransactions).where(and(eq(coinTransactions.attemptId, attemptId), eq(coinTransactions.type, "completion_reward"))))[0]?.n ?? 0;

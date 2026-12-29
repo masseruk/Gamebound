@@ -28,3 +28,13 @@ export type MonthOutcome = "completed" | "unfinished" | "abandoned" | "skipped" 
 export const OUTCOME_LABEL: Record<MonthOutcome, string> = {
   completed: "Completed", unfinished: "Unfinished", abandoned: "Abandoned", skipped: "Skipped", current: "This month", future: "To come",
 };
+export const NOTIFICATION_TYPES = {
+  selection_available: "A new monthly selection is available",
+  deadline: "The monthly challenge is close to its deadline",
+  challenge_completed: "Monthly challenge completed",
+  coins_earned: "Coins earned",
+  screenshots_waiting: "Screenshots are waiting in the inbox",
+  memories: "Memories from this day in earlier years",
+  sync_failed: "A library sync failed",
+  retrospective: "Your year in review is ready",
+} as const;

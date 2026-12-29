@@ -184,3 +184,11 @@ export async function deleteCompletion(userId: string, id: string) {
 
 export const hasJournalOrSessions = async (tx: Q, playthroughId: string) =>
   (await tx.$count(gamingSessions, eq(gamingSessions.playthroughId, playthroughId))) + (await tx.$count(journalEntries, eq(journalEntries.playthroughId, playthroughId))) > 0;
+
+/** Every playthrough in progress, most recently active first. */
+export const nowPlaying = async (userId: string) => (await db.execute(sql`
+  select p.id, p.game_id as "gameId", p.status, p.number, p.started_at as "startedAt", greatest(p.started_at,
+      (select max(s.started_at) from ${gamingSessions} s where s.game_id = p.game_id), (select max(j.entry_at) from ${journalEntries} j where j.game_id = p.game_id and j.deleted_at is null),
+      (select max(o.last_played_at) from game_ownership o where o.game_id = p.game_id)) as "lastActive"
+  from ${playthroughs} p join ${games} g on g.id = p.game_id where p.user_id = ${userId} and p.status in ('playing','paused') and g.deleted_at is null
+  order by p.status = 'paused', "lastActive" desc`)).rows as { id: string; gameId: string; status: "playing" | "paused"; number: number; startedAt: string | Date; lastActive: string | Date }[];

@@ -20,8 +20,9 @@ export const complete = async (input: unknown) => run(z.object({ gameId: uuid, t
 });
 export const removeCompletion = async (input: unknown) => run(uuid, input, (u, id) => deleteCompletion(u.id, id));
 
-export const saveSession = async (input: unknown) => run(z.object({ id: uuid.optional(), gameId: uuid, startedAt: z.string(), endedAt: z.string(), platform: optional(80), notes: optional(2000), platformCounted: z.boolean().optional() }), input, async (u, d) => {
-  await recordSession(u.id, { ...d, startedAt: when(d.startedAt, u.tz), endedAt: when(d.endedAt, u.tz) });
+export const saveSession = async (input: unknown) => run(z.object({ id: uuid.optional(), gameId: uuid, endedAt: z.string(), minutes: z.number().int().min(1, "Enter how long you played."), platform: optional(80), notes: optional(2000), platformCounted: z.boolean().optional() }), input, async (u, { minutes, ...d }) => {
+  const endedAt = when(d.endedAt, u.tz);
+  await recordSession(u.id, { ...d, startedAt: new Date(endedAt.getTime() - minutes * 60_000), endedAt });
 });
 export const removeSession = async (input: unknown) => run(uuid, input, async (u, id) => { await deleteSession(u.id, id); });
 export const beginTimer = async (input: unknown) => run(uuid, input, async (u, id) => { await startTimer(u.id, id); });

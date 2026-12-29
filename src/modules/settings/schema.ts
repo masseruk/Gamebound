@@ -1,17 +1,9 @@
 import { z } from "zod";
+import { NOTIFICATION_TYPES } from "@/lib/labels";
 
 const hour = z.number().int().min(0).max(23);
 
-export const NOTIFICATION_TYPES = {
-  selection_available: "A new monthly selection is available",
-  deadline: "The monthly challenge is close to its deadline",
-  challenge_completed: "Monthly challenge completed",
-  coins_earned: "Coins earned",
-  screenshots_waiting: "Screenshots are waiting in the inbox",
-  memories: "Memories from this day in earlier years",
-  sync_failed: "A library sync failed",
-  retrospective: "Your year in review is ready",
-} as const;
+export { NOTIFICATION_TYPES };
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 
 const channelFlags = z.object({ app: z.boolean(), push: z.boolean(), ntfy: z.boolean(), email: z.boolean() });
