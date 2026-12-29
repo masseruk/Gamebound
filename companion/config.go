@@ -116,7 +116,11 @@ func checkFolder(input string) (string, error) {
 	if filepath.Dir(path) == path {
 		return "", errors.New("a whole drive is too broad: choose the folder that holds the screenshots")
 	}
-	if home, err := os.UserHomeDir(); err == nil && (samePath(path, home) || inside(home, path)) {
+	home, err := os.UserHomeDir()
+	if full, e := filepath.EvalSymlinks(home); e == nil {
+		home = full // Windows may give the short form, such as C:\Users\LONGNA~1
+	}
+	if err == nil && (samePath(path, home) || inside(home, path)) {
 		return "", errors.New("your whole user folder is too broad: choose the folder that holds the screenshots")
 	}
 	return path, nil
