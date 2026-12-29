@@ -91,3 +91,7 @@ export async function setArtFromUrl(userId: string, gameId: string, kind: "cover
   } catch (e) { throw new UserError(e instanceof HttpError ? e.message : "That address could not be read."); }
   await setCustomArt(userId, gameId, kind, data);
 }
+export async function remoteImage(userId: string, url: string, width: number) {
+  const file = await cached(userId, url);
+  return file ? resized("art", sha256(url), file, width) : null;
+}

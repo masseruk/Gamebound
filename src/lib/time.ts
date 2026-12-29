@@ -43,13 +43,4 @@ export function fromLocalInput(value: string, tz: string): Date | null {
 
 export const formatDate = (date: Date, tz: string, format = "d LLLL yyyy") =>
   local(date, tz).setLocale("en-GB").toFormat(format);
-export function formatMinutes(minutes: number | null | undefined): string {
-  if (minutes == null) return "Unknown";
-  if (minutes < 1) return "0 min";
-  if (minutes < 60) return `${Math.round(minutes)} min`;
-  const h = Math.floor(minutes / 60);
-  const m = Math.round(minutes % 60);
-  return h >= 100 || m === 0 ? `${h.toLocaleString("en-GB")} h` : `${h} h ${m} min`;
-}
-export const formatHours = (minutes: number | null | undefined) =>
-  minutes == null ? "Unknown" : minutes < 60 ? `${Math.round(minutes)} min` : `${(minutes / 60).toFixed(minutes < 600 ? 1 : 0).replace(/\.0$/, "")} h`;
+export { formatHours, formatMinutes } from "./format";

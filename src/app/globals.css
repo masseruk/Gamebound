@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+/* Surfaces are repeated in lib/colour.ts, which keeps accents readable on them. */
+@theme {
+  --color-ground: #141516;
+  --color-surface: #1c1d1f;
+  --color-raised: #25272a;
+  --color-line: #34363a;
+  --color-edge: #72767d;
+  --color-text: #ece9e2;
+  --color-muted: #aba79e;
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-deep: var(--accent-deep);
+  --color-danger: #f0917f;
+  --color-warn: #e3b765;
+  --color-good: #8fc79a;
+  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-book: "Literata Variable", ui-serif, Georgia, serif;
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 14px;
+  --animate-rise: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-turn: turn 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-spine: spine 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes turn { from { opacity: 0; transform: perspective(900px) rotateY(-70deg); } }
+  @keyframes spine { from { opacity: 0; transform: translateY(100%); } }
+}
+
+:root { --accent: #7fbfae; --accent-ink: #141516; --accent-deep: #1f3b35; color-scheme: dark; }
+
+@layer base {
+  *, ::before, ::after { border-color: var(--color-line); }
+  html { background: var(--color-ground); -webkit-tap-highlight-color: transparent; scrollbar-color: var(--color-edge) transparent; }
+  body { color: var(--color-text); font-family: var(--font-sans); font-size: 1rem; line-height: 1.5; min-height: 100dvh; overflow-wrap: break-word; }
+  h1, h2, h3 { text-wrap: balance; }
+  button, summary, select, label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+  [hidden] { display: none !important; }
+}
+
+@layer components {
+  .field { @apply block w-full min-h-11 rounded-md border border-edge bg-ground px-3 py-2 text-base text-text placeholder:text-muted; }
+  .field:focus-visible { outline-offset: 0; border-color: var(--accent); }
+  select.field { @apply pr-8; }
+  .check { @apply size-5 shrink-0; accent-color: var(--accent); }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-[0.95rem] font-semibold whitespace-nowrap transition-colors disabled:opacity-55; }
+  .btn-primary { @apply bg-accent text-accent-ink hover:brightness-110; }
+  .btn-plain { @apply bg-raised text-text hover:bg-line; }
+  .btn-quiet { @apply text-muted hover:bg-raised hover:text-text; }
+  .btn-danger { @apply border border-danger/60 text-danger hover:bg-danger/10; }
+  .btn-sm { @apply min-h-9 px-3 text-sm; }
+  .link { @apply text-accent underline decoration-accent/40 underline-offset-4 hover:decoration-accent; }
+  .title { @apply font-book text-[clamp(1.75rem,1.3rem+1.8vw,2.6rem)] leading-[1.12] font-semibold tracking-[-0.015em]; }
+  .heading { @apply font-book text-xl font-semibold tracking-[-0.01em]; }
+  .panel { @apply rounded-lg bg-surface p-5 sm:p-6; }
+  .hint { @apply text-sm text-muted; }
+
+  /* The journal page: a measure and rhythm meant for long reading. */
+  .prose-book { @apply font-book text-[1.125rem] leading-[1.75]; max-width: 66ch; }
+  .prose-book > * + * { margin-top: 1.1em; }
+  .prose-book h2 { @apply text-[1.5em] leading-tight font-semibold; margin-top: 1.8em; }
+  .prose-book h3, .prose-book h4 { @apply text-[1.2em] leading-snug font-semibold; margin-top: 1.5em; }
+  .prose-book ul { @apply list-disc pl-6; }
+  .prose-book ol { @apply list-decimal pl-6; }
+  .prose-book li + li { margin-top: 0.35em; }
+  .prose-book li::marker { color: var(--accent); }
+  .prose-book blockquote { @apply border-l-2 border-accent pl-5 text-muted italic; }
+  .prose-book hr { @apply mx-auto my-10 w-24 border-t border-edge; }
+  .prose-book a { @apply link; }
+  .prose-book code { @apply rounded bg-raised px-1.5 py-0.5 text-[0.85em]; }
+  .prose-book pre { @apply overflow-x-auto rounded-md bg-raised p-4 text-[0.85em]; }
+  .prose-book pre code { @apply bg-transparent p-0; }
+
+  .ProseMirror { min-height: 45vh; outline: none; }
+  .ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); @apply pointer-events-none float-left h-0 text-muted; }
+  .ProseMirror-selectednode { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+  .ProseMirror-gapcursor { position: relative; }
+  .ProseMirror-gapcursor::after { content: ""; position: absolute; top: -2px; width: 24px; border-top: 2px solid var(--accent); }
+
+  dialog.sheet { @apply m-auto w-[min(36rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-lg border border-line bg-surface p-0 text-text; }
+  dialog.sheet::backdrop { background: rgb(8 9 10 / 0.72); }
+  @media (max-width: 40rem) { dialog.sheet { @apply mb-0 w-full max-w-full rounded-b-none; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
