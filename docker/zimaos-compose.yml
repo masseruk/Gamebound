@@ -1,5 +1,6 @@
 # For ZimaOS: dashboard, +, Install a customized app, Import, Docker Compose, paste this, Submit.
-# First replace every CHANGE_ME with the same long password, and /media/Storage with your own storage path.
+# First replace every CHANGE_ME with the same long password of letters and digits.
+# /DATA is the storage that Files calls ZimaOS-HD. For another disk, use its path under /media instead.
 name: gamebound
 services:
   app:
@@ -16,11 +17,11 @@ services:
       PGID: "1000"
       TZ: Europe/London
     volumes:
-      - /media/Storage/AppData/gamebound/media:/data/media
-      - /media/Storage/AppData/gamebound/cache:/data/cache
-      - /media/Storage/AppData/gamebound/config:/data/config
-      - /media/Storage/AppData/gamebound/backups:/data/backups
-      - /media/Storage/AppData/gamebound/watch:/watch:ro
+      - /DATA/AppData/gamebound/media:/data/media
+      - /DATA/AppData/gamebound/cache:/data/cache
+      - /DATA/AppData/gamebound/config:/data/config
+      - /DATA/AppData/gamebound/backups:/data/backups
+      - /DATA/AppData/gamebound/watch:/watch:ro
     depends_on:
       db:
         condition: service_healthy
@@ -33,7 +34,12 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETUID, SETPCAP]
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETGID
+      - SETUID
+      - SETPCAP
 
   worker:
     container_name: gamebound-worker
@@ -48,11 +54,11 @@ services:
       PGID: "1000"
       TZ: Europe/London
     volumes:
-      - /media/Storage/AppData/gamebound/media:/data/media
-      - /media/Storage/AppData/gamebound/cache:/data/cache
-      - /media/Storage/AppData/gamebound/config:/data/config
-      - /media/Storage/AppData/gamebound/backups:/data/backups
-      - /media/Storage/AppData/gamebound/watch:/watch:ro
+      - /DATA/AppData/gamebound/media:/data/media
+      - /DATA/AppData/gamebound/cache:/data/cache
+      - /DATA/AppData/gamebound/config:/data/config
+      - /DATA/AppData/gamebound/backups:/data/backups
+      - /DATA/AppData/gamebound/watch:/watch:ro
     depends_on:
       db:
         condition: service_healthy
@@ -65,7 +71,12 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETUID, SETPCAP]
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETGID
+      - SETUID
+      - SETPCAP
 
   db:
     container_name: gamebound-db
@@ -76,7 +87,7 @@ services:
       POSTGRES_PASSWORD: CHANGE_ME
       POSTGRES_DB: gamebound
     volumes:
-      - /media/Storage/AppData/gamebound/postgres:/var/lib/postgresql/data
+      - /DATA/AppData/gamebound/postgres:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U gamebound -d gamebound"]
       interval: 5s
@@ -86,7 +97,7 @@ services:
       - no-new-privileges:true
 
 x-casaos:
-  id: gamebound
+  id: io.github.masseruk.gamebound
   main: app
   index: /
   port_map: "3000"

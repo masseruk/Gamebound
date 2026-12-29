@@ -28,8 +28,8 @@ Open that address at once and create your account. Until you do, anyone who can 
 
 ZimaOS installs apps from a Compose file and downloads the published image, `ghcr.io/masseruk/gamebound:latest`.
 
-1. In Files, create a folder `AppData/gamebound` on the storage you want to use, and note its full path. It is normally under `/media/<storage name>/`.
-2. Open [docker/zimaos-compose.yml](docker/zimaos-compose.yml) in a text editor. Replace `/media/Storage` with your storage path, all three `CHANGE_ME` with one long password of letters and digits, and `BASE_URL` with the address you will use, such as `http://192.168.1.20:3000`. If port 3000 is taken, change the number before the colon in `"3000:3000"`, and in `port_map` and `BASE_URL`.
+1. In Files, create a folder `AppData/gamebound` on the storage you want to use. The storage that Files calls **ZimaOS-HD** is `/DATA` in a Compose file, so the folder is `/DATA/AppData/gamebound`. Other disks are under `/media/<storage name>/`.
+2. Open [docker/zimaos-compose.yml](docker/zimaos-compose.yml) in a text editor. If the folder is not on ZimaOS-HD, replace `/DATA` with the path of your disk. Replace all three `CHANGE_ME` with one long password of letters and digits, and `BASE_URL` with the address you will use, such as `http://192.168.1.20:3000`. If port 3000 is taken, change the number before the colon in `"3000:3000"`, and in `port_map` and `BASE_URL`.
 3. On the dashboard choose **+**, **Install a customized app**, **Import**, **Docker Compose**. Paste the file, **Submit**, then **Install**.
 4. Open Gamebound from its new icon and create your account.
 
