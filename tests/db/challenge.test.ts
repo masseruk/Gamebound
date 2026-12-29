@@ -454,7 +454,7 @@ describe("state machine", () => {
   it("allows only one active attempt", async () => {
     const u = await newUser();
     const a = await choose(u);
-    const { id: _, ...copy } = a;
+    const copy = { ...a, id: undefined };
     await expect(db.insert(monthlyAttempts).values({ ...copy, sequence: 2 })).rejects.toThrow();
     expect(await db.$count(monthlyCandidates)).toBeGreaterThan(0);
   });

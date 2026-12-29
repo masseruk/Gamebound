@@ -1,7 +1,7 @@
 import path from "node:path";
 
-const dataDir = path.resolve(process.env.DATA_DIR ?? "./data");
-const dir = (name: string, fallback: string) => path.resolve(process.env[name] || path.join(dataDir, fallback));
+const dataDir = path.resolve(/*turbopackIgnore: true*/ process.env.DATA_DIR ?? "./data");
+const dir = (name: string, fallback: string) => path.resolve(/*turbopackIgnore: true*/ process.env[name] || path.join(dataDir, fallback));
 
 /** Read lazily so tests and the CLI can set variables first. */
 export const env = {
@@ -21,7 +21,7 @@ export const env = {
   configDir: dir("CONFIG_DIR", "config"),
   backupDir: dir("BACKUP_DIR", "backups"),
   /** Only folders below this path may be watched for screenshots. */
-  watchRoot: path.resolve(process.env.WATCH_ROOT || path.join(dataDir, "watch")),
+  watchRoot: path.resolve(/*turbopackIgnore: true*/ process.env.WATCH_ROOT || path.join(dataDir, "watch")),
   maxUploadBytes: Math.max(1, Number(process.env.MAX_UPLOAD_MB || 50)) * 1024 * 1024,
   workerConcurrency: Math.min(8, Math.max(1, Number(process.env.WORKER_CONCURRENCY || 2))),
 };

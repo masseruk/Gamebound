@@ -7,7 +7,7 @@ import { now } from "@/lib/clock";
 import { formatHours, formatMinutes, plural } from "@/lib/format";
 import { STOREFRONT_LABEL } from "@/lib/labels";
 import { requireUser } from "@/lib/session";
-import { addMonths, dayBounds, formatDate, monthBounds, monthKey, monthLabel, yearBounds, yearOf } from "@/lib/time";
+import { addMonths, dayBounds, formatDate, monthBounds, monthKey, monthLabel, yearBounds } from "@/lib/time";
 import { activeYears, challengeStats, coverageStart, libraryStats, personalStats, type GameRow, type Range, type Row } from "@/modules/stats/service";
 
 export const metadata: Metadata = { title: "Statistics" };
@@ -16,6 +16,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/, pct = (n: number | null) => (n === null ? "No
 const to = (k: string) => (rows: Row[]): Datum[] => rows.map((r) => ({ label: r.label, value: r.value, href: `/library?${k}=${encodeURIComponent(r.label)}` }));
 const byGame = (rows: GameRow[]): Datum[] => rows.map((r) => ({ label: r.title, value: r.value, href: `/games/${r.id}` }));
 
+const Panel = ({ title, children }: { title: string; children: ReactNode }) => <div className="min-w-0"><h3 className="mb-3 font-semibold">{title}</h3>{children}</div>;
 export default async function Stats({ searchParams }: { searchParams: Promise<Search> }) {
   const user = await requireUser(), s = await searchParams, tz = user.tz, current = monthKey(now(), tz);
   const year = /^\d{4}$/.test(s.year ?? "") ? Number(s.year) : null, month = /^\d{4}-(0[1-9]|1[0-2])$/.test(s.month ?? "") ? `${s.month}-01` : null;
@@ -28,7 +29,6 @@ export default async function Stats({ searchParams }: { searchParams: Promise<Se
   const span = axis.length > 24;
   const overTime = (rows: Row[], link: boolean): Datum[] => span ? [...new Set(axis.map((m) => m.slice(0, 4)))].map((y) => ({ label: y, full: y, value: rows.filter((r) => r.label.startsWith(y)).reduce((n, r) => n + r.value, 0), href: `/stats?year=${y}` })) : axis.map((m) => ({ label: monthLabel(m, axis.length > 12 ? "LLL yy" : "LLL"), full: monthLabel(m), value: rows.find((r) => r.label === m)?.value ?? 0, href: link ? `/month/${m.slice(0, 7)}` : undefined }));
   const partial = since && (!range || range.start < since), hasTime = me.timeByMonth.length > 0;
-  const Panel = ({ title, children }: { title: string; children: ReactNode }) => <div className="min-w-0"><h3 className="mb-3 font-semibold">{title}</h3>{children}</div>;
   const tab = (href: string, text: string, on: boolean) => <Link key={href} href={href} scroll={false} aria-current={on ? "page" : undefined} className={cx("btn btn-sm min-h-11", on ? "btn-primary" : "btn-plain")}>{text}</Link>;
   return <><PageHeader title="Statistics">{years.length > 0 && <LinkButton href={`/year/${year ?? years[0]}`} tone="primary">{year ?? years[0]} in review</LinkButton>}</PageHeader>
     <div className="mb-12 flex flex-wrap items-center gap-2" role="group" aria-label="Period">{tab("/stats", "All time", !range)}{years.slice(0, 8).map((y) => tab(`/stats?year=${y}`, String(y), year === y && !custom))}{tab(`/stats?month=${current.slice(0, 7)}`, "This month", month === current)}

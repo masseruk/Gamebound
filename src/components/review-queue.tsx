@@ -6,7 +6,7 @@ import { Button, Note } from "./ui";
 import { useAction } from "./use-action";
 
 type Item = { id: string; title: string; coverUrl: string | null; accent: string | null; platforms: string[] };
-/** Three answers for each game, or one answer for a whole selection. */
+/** An answer for each game, or one answer for a whole selection. */
 export function ReviewQueue({ items, total }: { items: Item[]; total: number }) {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const a = useAction(setHistory, { onDone: () => setPicked(new Set()) });

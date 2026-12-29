@@ -121,7 +121,10 @@ export async function personalStats(userId: string, range: Range, tz: string) {
 }
 
 /** When dated playtime begins. Anything earlier exists only as undated totals. */
-export const coverageStart = async (userId: string) => (await one<{ at: Date | null }>(sql`select least((select min(captured_at) from ${playtimeSnapshots} where user_id = ${userId}), (select min(started_at) from ${gamingSessions} where user_id = ${userId})) as at`)).at;
+export async function coverageStart(userId: string) {
+  const { at } = await one<{ at: string | null }>(sql`select least((select min(captured_at) from ${playtimeSnapshots} where user_id = ${userId}), (select min(started_at) from ${gamingSessions} where user_id = ${userId})) as at`);
+  return at ? new Date(at) : null;
+}
 export const activeYears = async (userId: string, tz: string) => (await many<{ y: number }>(sql`
   select distinct extract(year from t at time zone ${tz})::int as y from (
     select completed_at as t from ${completions} where user_id = ${userId} union all select entry_at from ${journalEntries} where user_id = ${userId} and deleted_at is null union all select started_at from ${gamingSessions} where user_id = ${userId}

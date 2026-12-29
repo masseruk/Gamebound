@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import { UserError } from "./errors";
 import { log } from "./log";
 import { currentUser } from "./session";
@@ -26,6 +27,7 @@ export async function api(request: Request, fn: (user: ApiUser) => Promise<Respo
     const prefs = await getPrefs(user.id);
     return await fn({ id: user.id, tz: prefs.timezone, settings: prefs.settings });
   } catch (error) {
+    unstable_rethrow(error);
     if (error instanceof UserError) return json({ error: error.message }, 400);
     log.error("API request failed", error);
     return json({ error: "Something went wrong on the server." }, 500);

@@ -21,7 +21,7 @@ export function Cover({ game, sizes, className, eager }: { game: { id: string; t
   const deep = accessibleAccent(game.accent ?? "#7fbfae").deep;
   return (
     <span className={cx("relative block aspect-[2/3] overflow-hidden rounded-md bg-raised", className)} style={{ background: `linear-gradient(100deg, rgb(0 0 0 / .35) 0 4%, transparent 7%), ${deep}`, containerType: "inline-size" }}>
-      <span aria-hidden className="absolute inset-0 flex items-end p-[9cqw] font-book text-[clamp(0.7rem,12cqw,1.6rem)] leading-tight font-semibold text-text/90"><span className="line-clamp-5">{game.title}</span></span>
+      <span aria-hidden className="cover-title absolute inset-0 flex items-end p-[9cqw] font-book text-[clamp(0.7rem,12cqw,1.6rem)] leading-tight font-semibold text-text/90"><span className="line-clamp-5">{game.title}</span></span>
       {/* eslint-disable-next-line @next/next/no-img-element -- resized and cached by /api/art, which needs the session */}
       {game.coverUrl && <img src={artUrl(game.id, "cover", 320, game.coverUrl)} srcSet={[160, 320, 480, 640].map((w) => `${artUrl(game.id, "cover", w, game.coverUrl)} ${w}w`).join(", ")} sizes={sizes} alt="" loading={eager ? "eager" : "lazy"} decoding="async" className="absolute inset-0 size-full object-cover text-transparent" />}
     </span>

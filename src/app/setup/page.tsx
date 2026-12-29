@@ -26,7 +26,9 @@ export const dynamic = "force-dynamic";
 const STEPS = ["Your account", "Storage", "Steam", "Epic Games", "GOG", "RomM", "Game details", "Notifications", "Your library", "Play history", "Monthly draw", "First game"];
 const Page = ({ step, title, intro, children }: { step: number; title: string; intro: ReactNode; children: ReactNode }) => (
   <div style={accentVars(null)} className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8 lg:grid lg:grid-cols-[13rem_1fr] lg:gap-16 lg:py-14">
-    <div className="mb-8 lg:mb-0"><p className="mb-6 flex items-center gap-2.5 font-book text-lg font-semibold">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/icon.svg" alt="" width={30} height={30} />{APP_NAME}</p>
+    <div className="mb-8 lg:mb-0"><p className="mb-6 flex items-center gap-2.5 font-book text-lg font-semibold">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/icon.svg" alt="" width={30} height={30} />{APP_NAME}</p>
       <p className="hint lg:hidden">Step {step} of {STEPS.length}: {STEPS[step - 1]}</p>
       <ol className="hidden space-y-0.5 lg:block" aria-label="Setup steps">{STEPS.map((s, i) => <li key={s} aria-current={i + 1 === step ? "step" : undefined}>{step > 1 && i > 0 ? <Link href={`/setup?step=${i + 1}`} className={cx("flex min-h-9 items-center rounded-md px-3", i + 1 === step ? "bg-raised font-semibold text-accent" : "text-muted hover:text-text")}>{s}</Link> : <span className={cx("flex min-h-9 items-center rounded-md px-3", i + 1 === step ? "bg-raised font-semibold text-accent" : "text-muted")}>{s}</span>}</li>)}</ol></div>
     <main id="main" className="min-w-0"><h1 className="title">{title}</h1><div className="mt-3 mb-8 max-w-[62ch] text-muted">{intro}</div>{children}</main>

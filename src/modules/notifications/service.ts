@@ -2,9 +2,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { and, count, desc, eq, isNull } from "drizzle-orm";
 import nodemailer from "nodemailer";
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { db, type Q } from "@/db";
 import { integrationAccounts, notificationDeliveries, notifications, pushSubscriptions } from "@/db/schema";
+import { now } from "@/lib/clock";
 import { APP_NAME } from "@/lib/brand";
 import { decryptJson } from "@/lib/crypto";
 import { env } from "@/lib/env";
@@ -21,7 +22,7 @@ export async function notify(userId: string, message: Message, q: Q = db) {
   const flags = (await getPrefs(userId, q)).settings.notifications.types[message.type];
   if (!Object.values(flags).some(Boolean)) return null;
   const [row] = await q.insert(notifications).values({
-    userId, type: message.type, title: message.title, body: message.body, url: message.url ?? null, dedupeKey: message.key, readAt: flags.app ? null : new Date(),
+    userId, createdAt: now(), type: message.type, title: message.title, body: message.body, url: message.url ?? null, dedupeKey: message.key, readAt: flags.app ? null : new Date(),
   }).onConflictDoNothing().returning();
   if (!row) return null;
   for (const channel of ["push", "ntfy", "email"] as const) {

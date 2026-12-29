@@ -10,6 +10,7 @@ import type { Settings } from "@/modules/settings/schema";
 export function AccountForm({ zones }: { zones: string[] }) {
   const router = useRouter(), [zone, setZone] = useState("Europe/London"), [mismatch, setMismatch] = useState(false);
   const a = useAction(createAccount, { onDone: () => router.replace("/setup") });
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the browser alone knows its timezone
   useEffect(() => { const here = Intl.DateTimeFormat().resolvedOptions().timeZone; if (zones.includes(here)) setZone(here); }, [zones]);
   return <form className="max-w-xl space-y-5" onSubmit={(e) => {
     e.preventDefault();

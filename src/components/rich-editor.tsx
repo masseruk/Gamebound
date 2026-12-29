@@ -78,7 +78,8 @@ export function RichEditor({ initial, onChange, gameId, cards = [], placeholder,
       handlePaste: (_v, e) => { const l = [...(e.clipboardData?.files ?? [])].filter(isImage); if (!l.length) return false; e.preventDefault(); upload.current(l); return true; },
       handleDrop: (v, e, _s, moved) => { const l = [...(e.dataTransfer?.files ?? [])].filter(isImage); if (moved || !l.length) return false; e.preventDefault(); upload.current(l, v.posAtCoords({ left: e.clientX, top: e.clientY })?.pos); return true; },
     },
-    onUpdate: ({ editor: ed }) => change.current(ed.getJSON() as RichDoc),
+    // Copied, because the editor's attribute objects have no prototype and React refuses to send those to the server.
+    onUpdate: ({ editor: ed }) => change.current(JSON.parse(JSON.stringify(ed.getJSON())) as RichDoc),
   });
   useEffect(() => {
     if (!editor) return;
@@ -111,11 +112,11 @@ export function RichEditor({ initial, onChange, gameId, cards = [], placeholder,
   </Cards.Provider>;
 }
 
+const B = ({ label, on, off, act, children }: { label: string; on?: boolean; off?: boolean; act: () => void; children: ReactNode }) => <button type="button" aria-label={label} title={label} aria-pressed={on} disabled={off} onMouseDown={(e) => e.preventDefault()} onClick={act} className={cx("grid size-10 shrink-0 place-items-center rounded-md disabled:opacity-35", on ? "bg-raised text-accent" : "text-muted hover:bg-raised hover:text-text")}>{children}</button>;
 function Toolbar({ editor, onFiles, onLibrary, extra }: { editor: Editor; onFiles: () => void; onLibrary: () => void; extra?: ReactNode }) {
   const [link, setLink] = useState<string | null>(null);
   const s = useEditorState({ editor, selector: ({ editor: e }) => ({ bold: e.isActive("bold"), italic: e.isActive("italic"), strike: e.isActive("strike"), h2: e.isActive("heading", { level: 2 }), h3: e.isActive("heading", { level: 3 }), ul: e.isActive("bulletList"), ol: e.isActive("orderedList"), quote: e.isActive("blockquote"), spoiler: e.isActive("spoiler"), link: e.isActive("link"), undo: e.can().undo(), redo: e.can().redo() }) });
   const c = () => editor.chain().focus();
-  const B = ({ label, on, off, act, children }: { label: string; on?: boolean; off?: boolean; act: () => void; children: ReactNode }) => <button type="button" aria-label={label} title={label} aria-pressed={on} disabled={off} onMouseDown={(e) => e.preventDefault()} onClick={act} className={cx("grid size-10 shrink-0 place-items-center rounded-md disabled:opacity-35", on ? "bg-raised text-accent" : "text-muted hover:bg-raised hover:text-text")}>{children}</button>;
   const wrap = () => (s.spoiler ? c().lift("spoiler").run() : c().wrapIn("spoiler").run());
   return <div role="toolbar" aria-label="Formatting" className="flex items-center gap-0.5 overflow-x-auto">
     <B label="Heading" on={s.h2} act={() => c().toggleHeading({ level: 2 }).run()}><Heading2 size={19} aria-hidden /></B><B label="Smaller heading" on={s.h3} act={() => c().toggleHeading({ level: 3 }).run()}><Heading3 size={19} aria-hidden /></B><B label="Bold" on={s.bold} act={() => c().toggleBold().run()}><Bold size={18} aria-hidden /></B><B label="Italic" on={s.italic} act={() => c().toggleItalic().run()}><Italic size={18} aria-hidden /></B><B label="Strikethrough" on={s.strike} act={() => c().toggleStrike().run()}><Strikethrough size={18} aria-hidden /></B>

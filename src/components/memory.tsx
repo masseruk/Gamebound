@@ -22,6 +22,8 @@ export function MemoryItem({ m, year, compact, day }: { m: Memory; year: number;
   return <div className="border-l-2 border-accent pl-4"><p className="hint">{ago(year - m.year)}</p><p className="mt-0.5"><Link href={hrefOf(m)} className={compact ? "hover:text-accent" : "font-book text-xl font-semibold hover:text-accent"}>{memoryText(m)}</Link></p>
     {m.excerpt && !compact && <p className="mt-2 max-w-[66ch] font-book text-muted">{m.excerpt}{m.excerpt.length >= 280 ? "…" : ""}</p>}
     {m.kind === "achievements" && !compact && <p className="hint mt-1">{m.ids.join(", ")}{m.count > m.ids.length ? " and more" : ""}</p>}
-    {m.kind === "screenshots" && <span className="mt-3 flex flex-wrap gap-2">{m.ids.slice(0, compact ? 3 : 6).map((id) => <img key={id} src={shotUrl(id, 320)} alt="" loading="lazy" className="h-20 rounded-sm bg-raised object-cover sm:h-24" />)}</span>}
+    {m.kind === "screenshots" && <span className="mt-3 flex flex-wrap gap-2">{m.ids.slice(0, compact ? 3 : 6).map((id) =>
+      // eslint-disable-next-line @next/next/no-img-element
+      <img key={id} src={shotUrl(id, 320)} alt="" loading="lazy" className="h-20 rounded-sm bg-raised object-cover sm:h-24" />)}</span>}
     {!compact && m.gameId && at && <p className="mt-3"><Link href={`/journal/new?game=${m.gameId}&date=${at}`} className="link text-sm">Look back on it in your journal</Link></p>}</div>;
 }

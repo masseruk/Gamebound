@@ -2,6 +2,7 @@ import { hash, verify } from "@node-rs/argon2";
 import { and, eq, gt, lt, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { authSessions, coinAccounts, coinTransactions, rateLimits, users } from "@/db/schema";
+import { now } from "@/lib/clock";
 import { randomToken, sha256 } from "@/lib/crypto";
 import { UserError } from "@/lib/errors";
 import { defaultSettings } from "@/modules/settings/schema";
@@ -28,7 +29,7 @@ export async function createFirstUser(input: { username: string; password: strin
     await tx.insert(coinAccounts).values({ userId: user.id, balance: start });
     await tx.insert(coinTransactions).values({
       userId: user.id, type: "opening_balance", amount: start, balanceBefore: 0, balanceAfter: start,
-      reason: "Opening balance", idempotencyKey: "opening",
+      reason: "Opening balance", createdAt: now(), idempotencyKey: "opening",
     });
     await seedAwardCategories(user.id, tx);
     await seedThemes(user.id, tx);

@@ -34,6 +34,7 @@ function Form({ draftId, entryId, initial, game: g, cards, tags, expectedUpdated
   const router = useRouter(), latest = useRef(v), dirty = useRef(recovered), timer = useRef<ReturnType<typeof setTimeout>>(undefined), finished = useRef(false), version = useRef(0);
   const publish = useAction(publishEntry, { onDone: (id) => { finished.current = true; clearTimeout(timer.current); store.drop(draftId); router.push(`/journal/${id}`); } });
 
+  const again = useRef<() => void>(() => undefined);
   const push = useCallback(async (leaving = false) => {
     if (!dirty.current || finished.current) return;
     const sent = version.current; clearTimeout(timer.current);
@@ -44,7 +45,7 @@ function Form({ draftId, entryId, initial, game: g, cards, tags, expectedUpdated
       if (!r.ok) throw new Error();
       if (sent === version.current) { dirty.current = false; store.drop(draftId); }
       setSave({ state: "saved", at: new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) });
-    } catch { if (!leaving) { setSave({ state: "offline" }); timer.current = setTimeout(() => push(), 10_000); } }
+    } catch { if (!leaving) { setSave({ state: "offline" }); timer.current = setTimeout(() => again.current(), 10_000); } }
   }, [draftId, entryId]);
   const set = useCallback((p: Partial<DraftPayload>) => {
     latest.current = { ...latest.current, ...p }; setV(latest.current); dirty.current = true; version.current++;
@@ -52,7 +53,8 @@ function Form({ draftId, entryId, initial, game: g, cards, tags, expectedUpdated
     clearTimeout(timer.current); timer.current = setTimeout(() => push(), 1200);
   }, [draftId, entryId, push]);
   useEffect(() => {
-    if (recovered) push();
+    again.current = () => void push();
+    if (recovered) again.current();
     const hide = () => { if (document.visibilityState === "hidden") push(true); }, back = () => push(), warn = (e: BeforeUnloadEvent) => { if (dirty.current && !finished.current) e.preventDefault(); };
     document.addEventListener("visibilitychange", hide); window.addEventListener("online", back); window.addEventListener("beforeunload", warn);
     return () => { document.removeEventListener("visibilitychange", hide); window.removeEventListener("online", back); window.removeEventListener("beforeunload", warn); push(true); clearTimeout(timer.current); };
@@ -65,7 +67,7 @@ function Form({ draftId, entryId, initial, game: g, cards, tags, expectedUpdated
   const mark = (ids: string[]) => setUsed((u) => new Set([...u, ...ids])), info = gameId ? ctx : null, shots = info?.shots.filter((s) => !used.has(s.id)).slice(0, 12) ?? [], ach = info?.achievements.filter((a) => !used.has(a.id)) ?? [];
   const state = save.state === "saving" ? "Saving" : save.state === "saved" ? `Draft saved at ${save.at}` : save.state === "offline" ? "Kept on this device. Waiting for the server" : hasDraft || recovered ? "Continuing your draft" : "";
   const conflict = publish.error?.code === "conflict";
-  return <div className={cx(full && "fixed inset-0 z-50 overflow-y-auto bg-ground px-4 py-4 sm:px-8")}><div className={cx("grid gap-x-14 gap-y-8", full ? "mx-auto max-w-3xl" : "xl:grid-cols-[minmax(0,46rem)_20rem]")}>
+  return <div className={cx(full && "fixed inset-0 z-50 overflow-y-auto bg-ground px-4 py-4 sm:px-8")}><h1 className="sr-only">{entryId ? "Edit entry" : "New entry"}</h1><div className={cx("grid gap-x-14 gap-y-8", full ? "mx-auto max-w-3xl" : "xl:grid-cols-[minmax(0,46rem)_20rem]")}>
     <div className="min-w-0">
       <div className="mb-4 flex min-h-11 flex-wrap items-center gap-2"><Button tone="primary" disabled={publish.pending} onClick={finish}>{publish.pending ? "Saving" : entryId ? "Save changes" : "Save to journal"}</Button><Button tone="quiet" onClick={() => { dirty.current = true; push(); }}>Save draft</Button><span role="status" className={cx("text-sm", save.state === "offline" ? "text-warn" : "text-muted")}>{state}</span>
         <Button tone="quiet" className="ml-auto" onClick={() => setFull(!full)} aria-pressed={full} aria-label={full ? "Leave full screen" : "Write in full screen"}>{full ? <Minimize2 size={18} aria-hidden /> : <Maximize2 size={18} aria-hidden />}</Button></div>

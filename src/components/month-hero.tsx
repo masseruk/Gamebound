@@ -58,7 +58,6 @@ export async function MonthHero({ user, months, on }: { user: SessionUser; month
       {active && <SessionDialog gameId={game.id} platforms={card?.platforms ?? []} automatic={automatic} now={input} />}{active && !timer && <TimerButton gameId={game.id} />}
       {active && <CompleteDialog gameId={game.id} title={game.title} minutes={total.minutes} now={input} monthly />}
       {finished && card?.rating == null && <LinkButton href={`/games/${game.id}/review`}>Rate and review</LinkButton>}
-      <LinkButton href={`/games/${game.id}`} tone="quiet">View game</LinkButton>
       {active && <MonthMenu attemptId={attempt.id} game={game} balance={balance} cost={user.settings.economy.abandonCost} played={summary} reroll={{ allowed: reroll.allowed, reason: reroll.reason, needsConfirmation: reroll.needsConfirmation, deadline: reroll.deadline && formatDate(reroll.deadline, user.tz, "d LLLL, HH:mm") }} />}
     </div>
     {latest && <Link href={`/journal/${latest.entry.id}`} className="relative mt-9 block max-w-2xl border-l-2 border-accent pl-5"><span className="hint">Latest entry, {formatDate(latest.entry.entryAt, user.tz, "d LLLL")}</span><span className="mt-1 block font-book text-lg font-semibold">{latest.entry.title ?? "Untitled"}</span><span className="mt-1 line-clamp-2 block font-book text-muted">{latest.entry.contentText}</span></Link>}

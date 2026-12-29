@@ -1,6 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db, type Tx } from "@/db";
 import { coinAccounts, coinTransactions, games } from "@/db/schema";
+import { now } from "@/lib/clock";
 import { UserError } from "@/lib/errors";
 
 export async function getBalance(userId: string) {
@@ -25,7 +26,7 @@ export async function postCoins(tx: Tx, userId: string, entry: Entry): Promise<{
   const after = account.balance + amount;
   if (after < 0) throw new UserError(`You need ${-amount} coins and have ${account.balance}.`, "insufficient_coins");
   const inserted = await tx.insert(coinTransactions).values({
-    ...rest, userId, amount, balanceBefore: account.balance, balanceAfter: after,
+    ...rest, userId, amount, createdAt: now(), balanceBefore: account.balance, balanceAfter: after,
     reason: amount < requested ? `${entry.reason} (balance is at its maximum)` : entry.reason,
   }).onConflictDoNothing().returning({ id: coinTransactions.id });
   if (!inserted.length) return { amount: 0, balance: account.balance, repeated: true };

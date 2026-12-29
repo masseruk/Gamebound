@@ -45,7 +45,7 @@ export function Note({ tone = "info", children, className }: { tone?: "info" | "
 }
 /** Label and value pairs set as text rather than boxed up as cards. */
 export function Facts({ items, className }: { items: [string, ReactNode][]; className?: string }) {
-  return <dl className={cx("flex flex-wrap gap-x-10 gap-y-5", className)}>{items.map(([k, v]) => <div key={k}><dt className="hint">{k}</dt><dd className="mt-0.5 text-lg font-semibold tabular-nums">{v}</dd></div>)}</dl>;
+  return <dl className={cx("flex flex-wrap gap-x-10 gap-y-5", className)}>{items.map(([k, v]) => <div key={k}><dt className="hint">{k}</dt><dd className="mt-0.5 text-lg font-semibold">{v}</dd></div>)}</dl>;
 }
 export function Tabs({ items, current, label }: { items: { href: string; label: string; key: string; count?: number }[]; current: string; label: string }) {
   return (

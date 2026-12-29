@@ -22,7 +22,7 @@ export function Shell({ name, unread, inbox, timer, children }: { name: string; 
   useEffect(() => { setNarrow(localStorage.getItem("gb-sidebar") === "narrow"); if (window.isSecureContext) navigator.serviceWorker?.register("/sw.js").catch(() => undefined); }, []);
   const toggle = () => { setNarrow(!narrow); localStorage.setItem("gb-sidebar", narrow ? "wide" : "narrow"); };
   const badge = (href: string) => (href === "/screenshots" ? inbox : 0);
-  const writing = /^\/journal\/(new|[^/]+\/edit)/.test(path);
+  const writing = /^\/(journal\/(new|[^/]+\/edit)|games\/[^/]+\/(edit|review)|settings\/|library\/add)/.test(path);
   const item = (n: (typeof NAV)[number], compact = false) => {
     const on = isAt(path, n.href), count = badge(n.href);
     return <Link href={n.href} onClick={() => setMore(false)} aria-current={on ? "page" : undefined} title={compact ? n.label : undefined} aria-label={compact ? n.label : undefined} className={cx("flex min-h-11 items-center gap-3 rounded-md px-3 transition-colors", compact && "justify-center", on ? "bg-raised font-semibold text-accent" : "text-muted hover:bg-raised/60 hover:text-text")}><n.icon size={20} aria-hidden className="shrink-0" />{!compact && <span className="flex-1">{n.label}</span>}{!compact && count > 0 && <span className="text-sm tabular-nums text-accent">{count}<span className="sr-only"> waiting</span></span>}</Link>;
@@ -39,7 +39,7 @@ export function Shell({ name, unread, inbox, timer, children }: { name: string; 
         <Link href="/journal/new" className="btn btn-primary mb-5" aria-label={narrow ? "Write an entry" : undefined}><PenLine size={18} aria-hidden />{!narrow && "Write an entry"}</Link>
         <nav aria-label="Main" className="flex-1"><ul className="space-y-0.5">{NAV.map((n) => <li key={n.href}>{item(n, narrow)}</li>)}</ul></nav>
         <div className="mt-4 space-y-0.5">
-          <Link href="/notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} className={cx("flex min-h-11 items-center gap-3 rounded-md px-3 text-muted hover:bg-raised/60 hover:text-text", narrow && "justify-center")}><span className="relative"><Bell size={20} aria-hidden />{unread > 0 && <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-accent" />}</span>{!narrow && <span className="flex-1">Notifications</span>}{!narrow && unread > 0 && <span className="text-sm tabular-nums text-accent">{unread}</span>}</Link>
+          <Link href="/notifications" aria-label={narrow ? `Notifications${unread ? `, ${unread} unread` : ""}` : undefined} className={cx("flex min-h-11 items-center gap-3 rounded-md px-3 text-muted hover:bg-raised/60 hover:text-text", narrow && "justify-center")}><span className="relative"><Bell size={20} aria-hidden />{unread > 0 && <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-accent" />}</span>{!narrow && <span className="flex-1">Notifications</span>}{!narrow && unread > 0 && <span className="text-sm tabular-nums text-accent">{unread}<span className="sr-only"> unread</span></span>}</Link>
           <button type="button" onClick={toggle} aria-label={narrow ? "Widen the sidebar" : "Narrow the sidebar"} className={cx("flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-muted hover:bg-raised/60 hover:text-text", narrow && "justify-center")}>{narrow ? <PanelLeftOpen size={20} aria-hidden /> : <><PanelLeftClose size={20} aria-hidden />Narrow</>}</button>
         </div>
       </aside>
