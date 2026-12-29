@@ -1,0 +1,3 @@
+#!/bin/sh
+# The command line tool: docker compose run --rm worker gamebound help
+exec entrypoint.sh gamebound "$@"

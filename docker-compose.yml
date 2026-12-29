@@ -1,0 +1,62 @@
+# Gamebound with its database. Copy .env.example to .env, set POSTGRES_PASSWORD, then: docker compose up -d
+name: gamebound
+
+x-gamebound: &gamebound
+  image: ${GAMEBOUND_IMAGE:-ghcr.io/masseruk/gamebound:latest}
+  build: .
+  restart: unless-stopped
+  environment:
+    DATABASE_HOST: db:5432
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    BASE_URL: ${BASE_URL:-http://localhost:3000}
+    APP_SECRET: ${APP_SECRET:-}
+    TRUST_PROXY: ${TRUST_PROXY:-false}
+    MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-50}
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+    PUID: ${PUID:-1000}
+    PGID: ${PGID:-1000}
+    TZ: ${TZ:-Europe/London}
+  volumes:
+    - ${DATA_PATH:-./data}/media:/data/media
+    - ${DATA_PATH:-./data}/cache:/data/cache
+    - ${DATA_PATH:-./data}/config:/data/config
+    - ${BACKUP_PATH:-./data/backups}:/data/backups
+    # Optional: a folder of screenshots on this machine. Read only; nothing in it is ever changed.
+    - ${WATCH_PATH:-./data/watch}:/watch:ro
+  depends_on:
+    db: { condition: service_healthy }
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  read_only: true
+  tmpfs: ["/tmp"]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  # Only for handing the data folders to PUID:PGID at the start. The program itself runs with none of these.
+  cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETUID, SETPCAP]
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+services:
+  app:
+    <<: *gamebound
+    ports: ["${PORT:-3000}:3000"]
+
+  worker:
+    <<: *gamebound
+    command: worker
+    stop_grace_period: 20s
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gamebound
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: gamebound
+    volumes: ["${DATA_PATH:-./data}/postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gamebound -d gamebound"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    security_opt: ["no-new-privileges:true"]
+    shm_size: 128mb
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }

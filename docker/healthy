@@ -1,0 +1,6 @@
+#!/usr/bin/env node
+// The app answers over HTTP. The worker touches a file every minute.
+const { existsSync, statSync } = require("node:fs");
+const beat = "/tmp/worker-alive";
+if (existsSync(beat)) process.exit(Date.now() - statSync(beat).mtimeMs < 180_000 ? 0 : 1);
+fetch(`http://127.0.0.1:${process.env.PORT || 3000}/api/health`).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1));

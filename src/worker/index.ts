@@ -1,3 +1,5 @@
+import { readdir, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { closeDb } from "@/db";
 import { runMigrations } from "@/db/migrate";
 import { env } from "@/lib/env";
@@ -16,6 +18,8 @@ async function lane() {
 }
 async function clock() {
   while (!stopping) {
+    // The container's health check looks at how old this file is.
+    await writeFile("/tmp/worker-alive", "").catch(() => undefined);
     try { await tick(); } catch (e) { log.error("The scheduler hit a problem", e); }
     for (let i = 0; i < 60 && !stopping; i++) await wait(1000);
   }
@@ -24,6 +28,7 @@ async function main() {
   await runMigrations(env.databaseUrl);
   await recoverJobs();
   await unfinishedBackups();
+  for (const n of await readdir(env.backupDir).catch(() => [])) if (/^gamebound-[\d-]+\.partial$/.test(n)) await rm(path.join(env.backupDir, n), { recursive: true, force: true });
   log.info("Worker started", { lanes: env.workerConcurrency });
   const work = Promise.all([clock(), ...Array.from({ length: env.workerConcurrency }, lane)]);
   for (const signal of ["SIGTERM", "SIGINT"] as const) process.on(signal, () => {

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs pg_dump or pg_restore, whichever name this was called by, with its own libraries.
+LD_LIBRARY_PATH=/opt/pg/lib exec "/opt/pg/bin/$(basename "$0")" "$@"

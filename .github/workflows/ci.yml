@@ -1,0 +1,48 @@
+name: Checks
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "checks-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: gamebound, POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ["55432:5432"]
+        options: --health-cmd "pg_isready -U gamebound" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: PostgreSQL 17 client, for the backup tests
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -yqq postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - run: npm test
+        env: { TEST_DATABASE_URL: "postgres://gamebound@127.0.0.1:55432/postgres" }
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env: { TEST_DATABASE_ADMIN_URL: "postgresql://gamebound@127.0.0.1:55432/postgres" }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: browser-tests, path: test-results, retention-days: 7 }
+  companion:
+    runs-on: windows-latest
+    defaults: { run: { working-directory: companion } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: companion/go.mod, cache-dependency-path: companion/go.sum }
+      - run: go vet ./...
+      - run: go test ./...

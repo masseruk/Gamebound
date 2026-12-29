@@ -10,8 +10,9 @@ export function redact(value: unknown, depth = 0): unknown {
   return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, SECRET_KEYS.test(k) ? "[redacted]" : redact(v, depth + 1)]));
 }
 
+const LEVELS = ["info", "warn", "error", "silent"];
 function write(level: "info" | "warn" | "error", message: string, data?: unknown) {
-  if (process.env.LOG_LEVEL === "silent") return;
+  if (LEVELS.indexOf(level) < LEVELS.indexOf(process.env.LOG_LEVEL ?? "info")) return;
   const line = JSON.stringify({ time: new Date().toISOString(), level, message, ...(data === undefined ? {} : { data: redact(data) }) });
   (level === "error" ? console.error : console.log)(line);
 }

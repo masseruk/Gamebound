@@ -1,0 +1,97 @@
+# For ZimaOS: dashboard, +, Install a customized app, Import, Docker Compose, paste this, Submit.
+# First replace every CHANGE_ME with the same long password, and /media/Storage with your own storage path.
+name: gamebound
+services:
+  app:
+    container_name: gamebound
+    image: ghcr.io/masseruk/gamebound:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_HOST: db:5432
+      POSTGRES_PASSWORD: CHANGE_ME
+      BASE_URL: http://zimaos.local:3000
+      PUID: "1000"
+      PGID: "1000"
+      TZ: Europe/London
+    volumes:
+      - /media/Storage/AppData/gamebound/media:/data/media
+      - /media/Storage/AppData/gamebound/cache:/data/cache
+      - /media/Storage/AppData/gamebound/config:/data/config
+      - /media/Storage/AppData/gamebound/backups:/data/backups
+      - /media/Storage/AppData/gamebound/watch:/watch:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETUID, SETPCAP]
+
+  worker:
+    container_name: gamebound-worker
+    image: ghcr.io/masseruk/gamebound:latest
+    command: worker
+    restart: unless-stopped
+    environment:
+      DATABASE_HOST: db:5432
+      POSTGRES_PASSWORD: CHANGE_ME
+      BASE_URL: http://zimaos.local:3000
+      PUID: "1000"
+      PGID: "1000"
+      TZ: Europe/London
+    volumes:
+      - /media/Storage/AppData/gamebound/media:/data/media
+      - /media/Storage/AppData/gamebound/cache:/data/cache
+      - /media/Storage/AppData/gamebound/config:/data/config
+      - /media/Storage/AppData/gamebound/backups:/data/backups
+      - /media/Storage/AppData/gamebound/watch:/watch:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETUID, SETPCAP]
+
+  db:
+    container_name: gamebound-db
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gamebound
+      POSTGRES_PASSWORD: CHANGE_ME
+      POSTGRES_DB: gamebound
+    volumes:
+      - /media/Storage/AppData/gamebound/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gamebound -d gamebound"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    security_opt:
+      - no-new-privileges:true
+
+x-casaos:
+  id: gamebound
+  main: app
+  index: /
+  port_map: "3000"
+  scheme: http
+  icon: https://raw.githubusercontent.com/masseruk/Gamebound/HEAD/public/icon-512.png
+  title:
+    en_US: Gamebound
+  category: Media
