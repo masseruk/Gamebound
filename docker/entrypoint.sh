@@ -3,7 +3,7 @@
 set -eu
 umask 022
 case "${1:-app}" in
-  app) set -- node /app/server.js ;;
+  app) set -- node /app/dist/start.mjs ;;
   worker) set -- node /app/dist/worker.mjs ;;
   gamebound) shift; set -- node /app/dist/cli.mjs "$@" ;;
 esac

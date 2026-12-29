@@ -135,6 +135,9 @@ PostgreSQL stays at version 17. Moving to a later major version means making a b
 
 | What you see | What to do |
 |---|---|
+| "Waiting for the database" | Ordinary for a minute after installing or restarting. If it stays, the `db` container is not running, and its log says why. |
+| "The database refused the password" | The database keeps the password it was created with. Put the old one back, or change it as described below. |
+| "Internal Server Error" on every page | Version 1.0.0 gave up if the database was late. Restart the app, and update. |
 | "Set POSTGRES_PASSWORD in .env" | You have no `.env` next to `docker-compose.yml`, or the password is empty. |
 | `password authentication failed` in the log | The password was changed after the database was created. Put the old one back, or change it inside: `docker compose exec db psql -U gamebound -c "alter user gamebound password 'new'"`. |
 | A folder is marked as not writable in the setup | `PUID` and `PGID` do not match a user who may write there. This is common on network shares, where root cannot change owners either. |

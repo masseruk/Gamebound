@@ -3,7 +3,7 @@ import { rmSync } from "node:fs";
 import { build } from "esbuild";
 
 await build({
-  entryPoints: { worker: "src/worker/index.ts", cli: "src/cli/index.ts" },
+  entryPoints: { worker: "src/worker/index.ts", cli: "src/cli/index.ts", start: "src/server/start.ts" },
   outdir: "dist", bundle: true, platform: "node", target: "node22", format: "esm", outExtension: { ".js": ".mjs" }, splitting: true, chunkNames: "chunk-[hash]",
   external: ["sharp", "@node-rs/argon2", "pg", "pg-native", "nodemailer", "web-push"],
   alias: { "server-only": "./tests/server-only.ts" },

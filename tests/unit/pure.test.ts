@@ -1,3 +1,4 @@
+import { explainStart } from "@/db/ready";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -198,5 +199,19 @@ describe("requests to other servers", () => {
     await expect(fetchUrl(`${base}/big`, { allowPrivate: true, maxBytes: 1000 })).rejects.toThrow(/too large/);
     await expect(fetchJson(`${base}/busy`, { allowPrivate: true })).rejects.toMatchObject({ status: 429, transient: true, retryAfterMs: 7000 });
     await expect(fetchJson(`${base}/html`, { allowPrivate: true })).rejects.toMatchObject({ transient: false });
+  });
+});
+
+describe("a start that fails", () => {
+  const failed = (code: string, message = "x") => Object.assign(new Error(message), { code });
+  it("tells a late database from a wrong password and a folder without permission", () => {
+    expect(explainStart(failed("ENOTFOUND")).title).toBe("Waiting for the database");
+    expect(explainStart(new AggregateError([failed("ECONNREFUSED")])).title).toBe("Waiting for the database");
+    expect(explainStart(failed("28P01")).title).toBe("The database refused the password");
+    expect(explainStart(failed("EACCES")).title).toBe("A data folder cannot be written to");
+    expect(explainStart(new Error("wrapped", { cause: failed("ECONNREFUSED") })).title).toBe("Waiting for the database");
+  });
+  it("never repeats what the error said, which may hold an address", () => {
+    expect(JSON.stringify(explainStart(failed("XX000", "secret at postgresql://a:b@c")))).not.toContain("secret");
   });
 });

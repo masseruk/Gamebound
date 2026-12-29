@@ -1,7 +1,7 @@
 import { readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { closeDb } from "@/db";
-import { runMigrations } from "@/db/migrate";
+import { untilReady } from "@/db/ready";
 import { env } from "@/lib/env";
 import { log } from "@/lib/log";
 import { recoverJobs } from "@/modules/jobs/service";
@@ -25,7 +25,7 @@ async function clock() {
   }
 }
 async function main() {
-  await runMigrations(env.databaseUrl);
+  await untilReady();
   await recoverJobs();
   await unfinishedBackups();
   for (const n of await readdir(env.backupDir).catch(() => [])) if (/^gamebound-[\d-]+\.partial$/.test(n)) await rm(path.join(env.backupDir, n), { recursive: true, force: true });
