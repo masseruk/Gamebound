@@ -2,7 +2,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, type Tx } from "@/db";
 import {
-  achievements, achievementSnapshots, awardNominations, coinTransactions, collectionGames, completions, duplicateSuggestions, gameMetadata, gameOverrides, gameOwnership, games, gameTags,
+  achievements, achievementSnapshots, awardNominations, coinTransactions, collectionGames, completions, duplicateSuggestions, gameMetadata, gameOverrides, gameOwnership, gameOwnGenres, games, gameTags,
   gamingSessions, journalEntries, monthlyAttempts, monthlyCandidates, playthroughs, playtimeAdjustments, playtimeSnapshots, reviews, screenshots,
 } from "@/db/schema";
 import { UserError } from "@/lib/errors";
@@ -73,6 +73,7 @@ export async function mergeInto(tx: Tx, userId: string, targetId: string, source
     await tx.update(table).set({ gameId: targetId }).where(eq(table.gameId, sourceId));
   }
   await tx.execute(sql`insert into ${gameTags} select ${targetId}::uuid, tag_id from ${gameTags} where game_id = ${sourceId} on conflict do nothing`);
+  await tx.execute(sql`insert into ${gameOwnGenres} select ${targetId}::uuid, genre_id from ${gameOwnGenres} where game_id = ${sourceId} on conflict do nothing`);
   await tx.execute(sql`insert into ${collectionGames} (collection_id, game_id, added_at) select collection_id, ${targetId}::uuid, added_at from ${collectionGames} where game_id = ${sourceId} on conflict do nothing`);
   await tx.execute(sql`update ${monthlyCandidates} c set game_id = ${targetId} where game_id = ${sourceId} and not exists (select 1 from ${monthlyCandidates} x where x.shortlist_id = c.shortlist_id and x.game_id = ${targetId})`);
   await tx.execute(sql`insert into ${gameMetadata} (game_id, provider, data, fetched_at) select ${targetId}::uuid, provider, data, fetched_at from ${gameMetadata} where game_id = ${sourceId} on conflict do nothing`);

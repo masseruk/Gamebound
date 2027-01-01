@@ -137,11 +137,11 @@ describe("IGDB", () => {
     await connect(u, "igdb", {}, { clientId: "a", clientSecret: "b" });
     await add(u, [item("Hades", { externalId: "1145360" })]);
     const [g] = await list(u);
-    await setOverrides(u, g.id, { genres: ["Mine"] });
+    await setOverrides(u, g.id, { genres: ["Mine"], description: "My words." });
     while (await enrichBatch(u)) { /* until done */ }
-    expect((await list(u))[0]).toMatchObject({ igdbId: 7, genres: ["Mine"], description: "Escape.", ttbMain: 1320, releaseYear: 2020 });
-    await unlockFields(u, g.id, ["genres"]);
-    expect((await list(u))[0].genres).toEqual(["Roguelike"]);
+    expect((await list(u))[0]).toMatchObject({ igdbId: 7, genres: ["Roguelike", "Mine"], description: "My words.", ttbMain: 1320, releaseYear: 2020 });
+    await unlockFields(u, g.id, ["description"]);
+    expect((await list(u))[0].description).toBe("Escape.");
   });
   it("uses the usual length where that is all IGDB has, and an edition's original where the edition has none", async () => {
     const u = await newUser();

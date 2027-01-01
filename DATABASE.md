@@ -12,7 +12,7 @@ PostgreSQL 16 or later. The schema is in [src/db/schema.ts](src/db/schema.ts), a
 
 ## How it fits together
 
-These tables also point to `users` through `user_id`, left out of the drawings to keep them readable: `achievement_snapshots`, `achievements`, `auth_sessions`, `award_categories`, `award_nominations`, `coin_accounts`, `coin_transactions`, `collections`, `completions`, `duplicate_suggestions`, `filter_presets`, `game_ownership`, `games`, `gaming_sessions`, `integration_accounts`, `journal_drafts`, `journal_entries`, `monthly_attempts`, `monthly_challenges`, `monthly_themes`, `notifications`, `paired_devices`, `pairing_codes`, `playthroughs`, `playtime_adjustments`, `playtime_snapshots`, `push_subscriptions`, `reviews`, `screenshots`, `sync_runs`, `tags`, `theme_assignments`, `user_preferences`, `watched_folders`.
+These tables also point to `users` through `user_id`, left out of the drawings to keep them readable: `achievement_snapshots`, `achievements`, `auth_sessions`, `award_categories`, `award_nominations`, `coin_accounts`, `coin_transactions`, `collections`, `completions`, `duplicate_suggestions`, `filter_presets`, `game_ownership`, `games`, `gaming_sessions`, `integration_accounts`, `journal_drafts`, `journal_entries`, `monthly_attempts`, `monthly_challenges`, `monthly_themes`, `notifications`, `own_genres`, `paired_devices`, `pairing_codes`, `playthroughs`, `playtime_adjustments`, `playtime_snapshots`, `push_subscriptions`, `reviews`, `screenshots`, `sync_runs`, `tags`, `theme_assignments`, `user_preferences`, `watched_folders`.
 
 ### Library and play
 
@@ -24,6 +24,8 @@ erDiagram
   games ||--o{ achievement_snapshots : game_id
   games ||--o{ achievements : game_id
   games ||--o{ collection_games : game_id
+  games ||--o{ game_own_genres : game_id
+  own_genres ||--o{ game_own_genres : genre_id
   games ||--o{ completions : game_id
   games ||--o{ duplicate_suggestions : game_a
   games ||--o{ duplicate_suggestions : game_b

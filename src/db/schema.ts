@@ -183,6 +183,16 @@ export const gameTags = pgTable("game_tags", {
   tagId: uuid("tag_id").notNull().references(() => tags.id, { onDelete: "cascade" }),
 }, (t) => [primaryKey({ columns: [t.gameId, t.tagId] }), index().on(t.tagId)]);
 
+/** Genres the user made up. The ones from IGDB and the shops are only names in game_metadata. */
+export const ownGenres = pgTable("own_genres", {
+  id: id(), userId: userId(), name: text("name").notNull(), createdAt: createdAt(),
+}, (t) => [uniqueIndex("own_genre_name").on(t.userId, sql`lower(${t.name})`)]);
+
+export const gameOwnGenres = pgTable("game_own_genres", {
+  gameId: uuid("game_id").notNull().references(() => games.id, { onDelete: "cascade" }),
+  genreId: uuid("genre_id").notNull().references(() => ownGenres.id, { onDelete: "cascade" }),
+}, (t) => [primaryKey({ columns: [t.gameId, t.genreId] }), index().on(t.genreId)]);
+
 export const collections = pgTable("collections", {
   id: id(), userId: userId(), name: text("name").notNull(), description: text("description"), createdAt: createdAt(),
 }, (t) => [uniqueIndex("collection_name").on(t.userId, sql`lower(${t.name})`)]);

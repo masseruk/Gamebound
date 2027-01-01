@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const PAGES = ["/", "/month", "/month/themes", "/month/coins", "/library", "/library?view=list", "/library/add", "/library/review", "/library/collections", "/library/duplicates", "/playing", "/journal", "/journal/new", "/journal/drafts", "/screenshots", "/screenshots/inbox", "/calendar", "/calendar?view=month", "/calendar?view=years",
+const PAGES = ["/", "/month", "/month/themes", "/month/coins", "/library", "/library?view=list", "/library/add", "/library/review", "/library/collections", "/library/genres", "/library/duplicates", "/playing", "/journal", "/journal/new", "/journal/drafts", "/screenshots", "/screenshots/inbox", "/calendar", "/calendar?view=month", "/calendar?view=years",
   "/memories", "/stats", "/awards", "/notifications", "/settings", "/settings/integrations", "/settings/challenge", "/settings/screenshots", "/settings/notifications", "/settings/appearance", "/settings/backup", "/settings/profile"];
 const first = async (page: Page, list: string, pattern: string) => { await page.goto(list); return (await page.locator(`main a[href^="${pattern}"]`).first().getAttribute("href"))!; };
 

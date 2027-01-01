@@ -144,10 +144,10 @@ export async function restoreBackup(name: string) {
 
 /* ───────── Portable export ───────── */
 
-const EXPORTED = ["games", "game_ownership", "game_overrides", "tags", "game_tags", "collections", "collection_games", "playthroughs", "gaming_sessions", "playtime_snapshots", "playtime_adjustments", "achievements", "completions", "reviews",
+const EXPORTED = ["games", "game_ownership", "game_overrides", "tags", "game_tags", "own_genres", "game_own_genres", "collections", "collection_games", "playthroughs", "gaming_sessions", "playtime_snapshots", "playtime_adjustments", "achievements", "completions", "reviews",
   "monthly_challenges", "monthly_attempts", "monthly_shortlists", "monthly_themes", "theme_assignments", "coin_transactions", "journal_entries", "journal_entry_tags", "screenshots", "journal_screenshots", "award_categories", "award_nominations", "filter_presets"];
 const VIA: Record<string, string> = {
-  game_overrides: "game_id in (select id from games where user_id = $1)", game_tags: "tag_id in (select id from tags where user_id = $1)", collection_games: "collection_id in (select id from collections where user_id = $1)",
+  game_overrides: "game_id in (select id from games where user_id = $1)", game_own_genres: "genre_id in (select id from own_genres where user_id = $1)", game_tags: "tag_id in (select id from tags where user_id = $1)", collection_games: "collection_id in (select id from collections where user_id = $1)",
   monthly_shortlists: "challenge_id in (select id from monthly_challenges where user_id = $1)", journal_entry_tags: "entry_id in (select id from journal_entries where user_id = $1)", journal_screenshots: "entry_id in (select id from journal_entries where user_id = $1)",
 };
 /** Plain JSON, one array per table, written a page at a time so a large library does not have to fit in memory. */

@@ -6,6 +6,7 @@ import {
 } from "@/db/schema";
 import { UserError } from "@/lib/errors";
 import { coreRules } from "@/modules/challenge/eligibility";
+import { addGenres, ownGenreNames } from "@/modules/metadata/genres";
 import { resolveMetadata, saveMetadata } from "@/modules/metadata/service";
 import type { GameMetadata } from "@/modules/metadata/types";
 import { enqueue } from "@/modules/jobs/service";
@@ -108,18 +109,21 @@ export async function cardsFor(userId: string, gameIds: string[]): Promise<GameC
 export async function facets(userId: string) {
   const list = async (column: SQL, limit: number) => ((await db.execute(sql`select v as value, count(*)::int as n from ${games}, unnest(${column}) v where ${games.userId} = ${userId} and ${games.deletedAt} is null and ${games.kind} = 'game' group by v order by n desc, v limit ${limit}`)).rows as { value: string; n: number }[]);
   const own = async (column: SQL) => ((await db.execute(sql`select ${column} as value, count(distinct o.game_id)::int as n from ${gameOwnership} o join ${games} on ${games.id} = o.game_id where o.user_id = ${userId} and o.status = 'owned' and ${games.deletedAt} is null group by 1 order by n desc, 1`)).rows as { value: string; n: number }[]);
-  const [genres, themes, developers, publishers, franchises, countries, platforms, stores, decades, tagRows, collectionRows] = await Promise.all([
+  const [found, themes, developers, publishers, franchises, countries, platforms, stores, decades, tagRows, collectionRows, mine] = await Promise.all([
     list(sql`${games.genres}`, 80), list(sql`${games.themes}`, 60), list(sql`${games.developers}`, 200), list(sql`${games.publishers}`, 200), list(sql`${games.franchises}`, 200), list(sql`${games.countries}`, 80),
     own(sql`o.platform`), own(sql`o.storefront`),
     db.execute(sql`select (${games.releaseYear} / 10 * 10)::text as value, count(*)::int as n from ${games} where ${games.userId} = ${userId} and ${games.releaseYear} is not null and ${games.deletedAt} is null group by 1 order by 1 desc`).then((r) => r.rows as { value: string; n: number }[]),
     db.select({ id: tags.id, name: tags.name }).from(tags).where(eq(tags.userId, userId)).orderBy(asc(tags.name)),
     db.select({ id: collections.id, name: collections.name }).from(collections).where(eq(collections.userId, userId)).orderBy(asc(collections.name)),
+    ownGenreNames(userId),
   ]);
+  // A genre the user has just made is offered at once, before any game has it.
+  const genres = [...found, ...mine.filter((n) => !found.some((g) => g.value.toLowerCase() === n.toLowerCase())).map((value) => ({ value, n: 0 }))];
   return { genres, themes, developers, publishers, franchises, countries, platforms, stores, decades, tags: tagRows, collections: collectionRows };
 }
 export type Facets = Awaited<ReturnType<typeof facets>>;
 
-export type ManualGame = { title: string; platform: string; storefront?: "manual"; status: GameStatus; metadata: GameMetadata };
+export type ManualGame = { title: string; platform: string; storefront?: "manual"; status: GameStatus; metadata: GameMetadata; /** Genres typed by the user, as opposed to looked up. */ ownGenres?: string[] };
 
 export async function addManualGame(userId: string, input: ManualGame) {
   const title = input.title.trim();
@@ -135,6 +139,7 @@ export async function addManualGame(userId: string, input: ManualGame) {
     await refreshPlayHistory([game.id], tx);
     return game.id;
   });
+  if (input.ownGenres?.length) await addGenres(userId, [id], input.ownGenres);
   if (input.status !== "unknown") await setGameStatus(userId, [id], input.status);
   await enqueue("enrich_metadata", { userId }, { uniqueKey: `enrich:${userId}` });
   return id;

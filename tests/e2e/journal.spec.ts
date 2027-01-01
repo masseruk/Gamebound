@@ -68,3 +68,19 @@ test("filters the library and remembers it in the address", async ({ page }) => 
   await page.goto("/library"); await page.getByPlaceholder("Search titles").fill("lantern"); await expect(page).toHaveURL(/q=lantern/); await expect(page.getByText("Nine Lanterns").first()).toBeVisible();
   await expect(page.getByText("1 game", { exact: true })).toBeVisible(); await page.goBack();
 });
+test("makes a genre, gives it to several games, renames it and deletes it", async ({ page }) => {
+  await page.goto("/library/genres");
+  await page.getByRole("button", { name: "New genre" }).click(); await page.getByRole("dialog").getByLabel("Name").fill("Rainy days"); await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("link", { name: "Rainy days" })).toBeVisible();
+  await page.goto("/library?view=list"); await page.getByRole("button", { name: "Select several" }).click();
+  for (const i of [0, 1]) await page.getByRole("checkbox", { name: /^Select / }).nth(i).check();
+  await page.getByRole("button", { name: "Add genres" }).click();
+  const box = page.getByRole("dialog"); await box.getByLabel("Genres").fill("rainy days"); await box.getByLabel("Genres").press("Enter"); await box.getByRole("button", { name: "Add genres" }).click();
+  await expect(page.getByText("0 games selected")).toBeVisible();
+  await page.goto("/library/genres"); await expect(page.getByRole("listitem").filter({ hasText: "Rainy days" })).toContainText("2 games");
+  await page.getByRole("button", { name: "Rename Rainy days" }).click(); await page.getByRole("dialog").getByLabel("Name").fill("Rainy nights"); await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await page.getByRole("link", { name: "Rainy nights" }).click(); await expect(page.getByRole("checkbox", { name: /^Select / })).toHaveCount(0); await expect(page.getByText("2 games").first()).toBeVisible();
+  await page.goto("/library/genres"); const row = page.getByRole("listitem").filter({ hasText: "Rainy nights" });
+  await row.getByRole("button", { name: "Delete" }).click(); await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("Rainy nights")).toHaveCount(0);
+});

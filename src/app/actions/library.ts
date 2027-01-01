@@ -9,6 +9,7 @@ import { dismissSuggestion, mergeGames, separateOwnership } from "@/modules/libr
 import { libraryFiltersSchema } from "@/modules/library/filters";
 import { addManualGame, addManualOwnership, addTags, deleteCollection, deletePreset, removeManualOwnership, saveCollection, savePreset, setExcluded, setGameTags, setInCollection } from "@/modules/library/service";
 import { linkIgdb, searchIgdb } from "@/modules/integrations/service";
+import { addGenres, deleteGenre, saveGenre } from "@/modules/metadata/genres";
 import { setArtFromUrl } from "@/modules/metadata/artwork";
 import { setOverrides, unlockFields } from "@/modules/metadata/service";
 import { METADATA_FIELDS } from "@/modules/metadata/types";
@@ -26,8 +27,8 @@ const metadata = z.object({
   singlePlayer: z.boolean().nullable(), multiplayer: z.boolean().nullable(), ttbMain: minutes, ttbExtra: minutes, ttbComplete: minutes,
 });
 
-export const addGame = async (input: unknown) => run(metadata.partial().required({ title: true }).extend({ platform: text(80).min(1, "Choose a platform."), status: z.enum(GAME_STATUSES) }), input,
-  (u, { platform, status, ...m }) => addManualGame(u.id, { title: m.title, platform, status, metadata: Object.fromEntries(Object.entries(m).filter(([, v]) => v !== null)) }));
+export const addGame = async (input: unknown) => run(metadata.partial().required({ title: true }).extend({ platform: text(80).min(1, "Choose a platform."), status: z.enum(GAME_STATUSES), ownGenres: list.optional() }), input,
+  (u, { platform, status, ownGenres, ...m }) => addManualGame(u.id, { title: m.title, platform, status, ownGenres, metadata: Object.fromEntries(Object.entries(m).filter(([, v]) => v !== null)) }));
 export const editMetadata = async (input: unknown) => run(z.object({ gameId: uuid, changes: metadata.partial() }), input, (u, d) => setOverrides(u.id, d.gameId, d.changes));
 export const unlockMetadata = async (input: unknown) => run(z.object({ gameId: uuid, fields: z.array(z.enum(METADATA_FIELDS)).min(1) }), input, (u, d) => unlockFields(u.id, d.gameId, d.fields));
 export const artFromUrl = async (input: unknown) => run(z.object({ gameId: uuid, kind: z.enum(["cover", "banner"]), url: z.url("Enter a full web address.") }), input, (u, d) => setArtFromUrl(u.id, d.gameId, d.kind, d.url));
@@ -42,6 +43,9 @@ export const updateGame = async (input: unknown) => run(z.object({ gameId: uuid,
   await db.update(games).set(d).where(and(eq(games.id, gameId), eq(games.userId, u.id)));
 });
 
+export const editGenre = async (input: unknown) => run(z.object({ id: uuid.optional(), name: text(60).min(1, "Give the genre a name.") }), input, (u, d) => saveGenre(u.id, d));
+export const removeGenre = async (input: unknown) => run(uuid, input, (u, id) => deleteGenre(u.id, id));
+export const addGenresTo = async (input: unknown) => run(z.object({ ids, genres: list }), input, (u, d) => addGenres(u.id, d.ids, d.genres));
 export const editCollection = async (input: unknown) => run(z.object({ id: uuid.optional(), name: text(80).min(1, "Give the collection a name."), description: optional(500) }), input, (u, d) => saveCollection(u.id, d));
 export const removeCollection = async (input: unknown) => run(uuid, input, async (u, id) => { await deleteCollection(u.id, id); });
 export const collect = async (input: unknown) => run(z.object({ collectionId: uuid, ids, member: z.boolean() }), input, (u, d) => setInCollection(u.id, d.collectionId, d.ids, d.member));

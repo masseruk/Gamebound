@@ -48,6 +48,8 @@ You start with 2, earn 1 for finishing a Game of the Month, and can hold 5. Aban
 
 **Filters** can be combined and are kept in the address, so a view can be bookmarked. Select several games to change them together. Tags and collections are yours to use as you like.
 
+**Genres** come from IGDB and your shops, and you can add your own. Create, rename and delete them under **Library, Genres**. To give one to many games, choose **Select several** in the library, then **Add genres**. For a single game, type it under **Edit details**. Your own genres stay when a library synchronises, and work in filters, the monthly draw and themes.
+
 A game you own in several shops is one game with several copies. If Gamebound is not certain, it asks under **Possible duplicates**. **Merge** moves everything to one of them. **Separate**, on the game's page, undoes a join, and Gamebound remembers.
 
 **Edit details** corrects anything. What you type is locked, so synchronising never changes it back. Unlock a field to return to the source's version. You can also upload your own cover.

@@ -1,8 +1,9 @@
 import { and, eq, inArray, isNull, or, lt, sql } from "drizzle-orm";
 import { db, type Q } from "@/db";
-import { gameMetadata, gameOverrides, games, type Game } from "@/db/schema";
+import { gameMetadata, gameOverrides, gameOwnGenres, games, ownGenres, type Game } from "@/db/schema";
 import { UserError } from "@/lib/errors";
 import { normalizeTitle, sortTitle } from "@/modules/library/normalize";
+import { setGenres } from "./genres";
 import { METADATA_FIELDS, type GameMetadata, type MetadataField } from "./types";
 
 /** Best first. A field comes from the first source that has it. */
@@ -24,14 +25,19 @@ export async function saveMetadata(gameId: string, provider: string, data: GameM
 
 /** Rebuilds the effective values from what the providers said, with the user's corrections on top. */
 export async function resolveMetadata(gameId: string, q: Q = db) {
+  const [values, own] = await Promise.all([metadataWithoutOwnGenres(gameId, q), q.select({ name: ownGenres.name }).from(gameOwnGenres).innerJoin(ownGenres, eq(ownGenres.id, gameOwnGenres.genreId)).where(eq(gameOwnGenres.gameId, gameId)).orderBy(ownGenres.name)]);
+  const listed = new Set(values.genres?.map((g) => g.toLowerCase()));
+  values.genres = [...(values.genres ?? []), ...own.map((o) => o.name).filter((n) => !listed.has(n.toLowerCase()))];
+  const [before] = await q.select({ coverUrl: games.coverUrl, bannerUrl: games.bannerUrl }).from(games).where(eq(games.id, gameId));
+  if (before && (before.coverUrl !== values.coverUrl || before.bannerUrl !== values.bannerUrl)) values.accent = null;
+  await q.update(games).set(values).where(eq(games.id, gameId));
+}
+export async function metadataWithoutOwnGenres(gameId: string, q: Q = db) {
   const [sources, overrides] = await Promise.all([
     q.select().from(gameMetadata).where(eq(gameMetadata.gameId, gameId)),
     q.select().from(gameOverrides).where(eq(gameOverrides.gameId, gameId)),
   ]);
-  const values = effectiveMetadata(new Map(sources.map((s) => [s.provider, s.data as GameMetadata])), new Map(overrides.map((o) => [o.field, o.value])));
-  const [before] = await q.select({ coverUrl: games.coverUrl, bannerUrl: games.bannerUrl }).from(games).where(eq(games.id, gameId));
-  if (before && (before.coverUrl !== values.coverUrl || before.bannerUrl !== values.bannerUrl)) values.accent = null;
-  await q.update(games).set(values).where(eq(games.id, gameId));
+  return effectiveMetadata(new Map(sources.map((s) => [s.provider, s.data as GameMetadata])), new Map(overrides.map((o) => [o.field, o.value])));
 }
 export function effectiveMetadata(by: Map<string, GameMetadata>, locked = new Map<string, unknown>()): Partial<Game> {
   const pick = <K extends keyof GameMetadata>(field: K): GameMetadata[K] | undefined => {
@@ -58,6 +64,7 @@ export async function setOverrides(userId: string, gameId: string, changes: Part
   await db.transaction(async (tx) => {
     await assertOwn(userId, gameId, tx);
     for (const [field, value] of Object.entries(changes)) {
+      if (field === "genres") { await setGenres(userId, gameId, (value ?? []) as string[], tx); continue; }
       await tx.insert(gameOverrides).values({ gameId, field, value: value ?? null }).onConflictDoUpdate({ target: [gameOverrides.gameId, gameOverrides.field], set: { value: value ?? null, updatedAt: new Date() } });
     }
     await resolveMetadata(gameId, tx);
