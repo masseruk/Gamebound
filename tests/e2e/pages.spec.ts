@@ -25,8 +25,8 @@ for (const tab of ["", "?tab=journal", "?tab=screenshots", "?tab=achievements", 
 for (const part of ["/edit", "/review"]) test(`a game's ${part}`, async ({ page }) => check(page, (await first(page, "/library?status=completed", "/games/")) + part));
 test("a journal entry", async ({ page }) => check(page, (await page.goto("/journal"), (await page.locator("article a").first().getAttribute("href"))!)));
 test("a past month and the year in review", async ({ page }) => {
-  await page.goto("/calendar"); await check(page, (await page.locator('main a[href^="/month/2"]').first().getAttribute("href"))!);
-  await check(page, `/year/${new Date().getFullYear()}`);
+  await page.goto(`/calendar?view=year&year=${new Date().getFullYear() - 1}`); await check(page, (await page.locator('main a[href^="/month/2"]').first().getAttribute("href"))!);
+  for (const back of [0, 1]) await check(page, `/year/${new Date().getFullYear() - back}`);
 });
 for (const width of [320, 768, 1024, 2560]) test(`nothing scrolls sideways at ${width} pixels`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
